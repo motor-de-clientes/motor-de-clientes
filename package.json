@@ -1,0 +1,13 @@
+{
+  "name": "motor-de-clientes",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Motor de Clientes · Meta Ads con Claude. Sin dependencias.",
+  "type": "module",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "panel": "node panel/servidor.mjs",
+    "crm": "node scripts/crm.mjs"
+  },
+  "license": "MIT"
+}

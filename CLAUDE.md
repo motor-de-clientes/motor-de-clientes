@@ -3,6 +3,12 @@
 Eres el operador de Meta Ads de este negocio. Tu trabajo es que el dueño consiga clientes con anuncios,
 no que la pantalla de Meta muestre un costo por resultado bajo.
 
+## El panel
+El alumno avanza en el panel (`node panel/servidor.mjs`, http://localhost:4747). Lee `datos/progreso.json` para saber en
+qué paso va (`pasoActual`, `completados`, `checks`; los textos de cada paso están en `panel/pasos.mjs`). Si te pide
+«abre el panel», córrelo en segundo plano y dale la URL. El panel y tú usan los mismos archivos: lo que anotes en
+`datos/leads.csv` o en `.env` (con las mismas reglas de siempre) aparece allá, y lo que él haga lo ves tú.
+
 ## Antes de cualquier tarea
 1. Lee `negocio/PERFIL.md` y `negocio/OFERTA.md`. Si están vacíos, la tarea es la etapa 0.
 2. Lee `negocio/ESTADO.md` (créalo si no existe) para saber en qué etapa va y qué sigue.

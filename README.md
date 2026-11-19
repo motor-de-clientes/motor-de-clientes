@@ -28,13 +28,24 @@ Lee CLAUDE.md y empecemos por la etapa 0.
 Claude te va a entrevistar, una pregunta a la vez, y va a llenar `negocio/PERFIL.md` y `negocio/OFERTA.md`.
 De ahí sigue solo por las etapas. Si en algún momento no sabes qué toca, pregúntale «¿qué sigue?».
 
+## El panel
+Es una página que corre solo en tu computador y te lleva paso a paso: teoría corta, textos para copiarle a tu Claude,
+tus llaves de Meta, una prueba de conexión y tus leads. Tu Claude trabaja sobre esta misma carpeta y ve tu progreso
+(`datos/progreso.json`). Para abrirlo, elige una:
+- En la terminal, dentro de esta carpeta: `npm run panel` (o `node panel/servidor.mjs`).
+- Doble clic en `panel.command` (Mac) o `panel.bat` (Windows).
+- Pídele a tu Claude: «abre el panel».
+
+Se abre en http://localhost:4747 y solo responde a tu computador. Tus llaves quedan en `.env` y el panel nunca las muestra.
+
 ## Mapa del repositorio
 | Carpeta | Qué hay |
 |---|---|
 | `CLAUDE.md` | Las instrucciones que sigue tu Claude: etapas, reglas y cuándo pedirte permiso |
 | `negocio/` | Tu perfil y tu oferta (plantillas que llena Claude contigo) |
 | `docs/` | Las 5 guías del curso, una por clase |
-| `scripts/crm.mjs` | El mini-CRM: planilla de leads + avisos a Meta |
+| `panel/` | El panel local (`npm run panel`) |
+| `scripts/crm.mjs` | El mini-CRM: planilla de leads + avisos a Meta (la lógica está en `scripts/crm-lib.mjs`) |
 | `prompts/` | Textos listos para pegar en Claude en cada momento |
 | `ejemplo/` | Un caso completo: agencia que vende agentes de WhatsApp a concesionarias |
 | `.claude/` | La skill del método y el agente auditor |
