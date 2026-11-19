@@ -1,0 +1,5 @@
+.env
+datos/*
+!datos/.gitkeep
+node_modules/
+.DS_Store

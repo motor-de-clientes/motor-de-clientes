@@ -1,0 +1,13 @@
+# Perfil · EJEMPLO (agencia ficticia «Agentia»)
+- **Negocio y qué vende:** agentes de IA que responden el WhatsApp de concesionarias de autos, califican al comprador y le agendan la visita.
+- **A quién le vende:** concesionarias de autos usados y seminuevos con 3 a 15 vendedores, en Chile.
+- **A quién NO:** vendedores particulares, automotoras con menos de 10 ventas al mes, quien busca «un bot gratis».
+- **Buen cliente:** recibe más de 30 mensajes al día, el dueño decide, puede partir este mes.
+- **Ticket y margen:** implementación USD 1.200 + USD 300 mensuales; margen cercano a 60 %.
+- **Puede pagar por cliente:** hasta USD 300 en anuncios (recupera con la implementación).
+- **Servicio más rentable:** el plan mensual (se queda meses).
+- **Pruebas:** una demo grabada con un número de prueba; todavía sin casos con nombre.
+- **Embudo:** A · formulario de Meta, porque no hay web todavía.
+- **Quién responde:** el dueño de la agencia, en menos de 1 hora hábil.
+- **Presupuesto:** USD 450 al mes (USD 15 al día).
+- **Meta a 90 días:** 30 llamadas y 4 clientes.
