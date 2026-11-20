@@ -147,7 +147,7 @@ export const PASOS = [
     bloques: [
       { tipo: 'accion', accion: 'resumen' },
       { tipo: 'tarjetas', items: [
-        { k: 'Escalar', t: 'Trae calificados a buen costo varios días', p: 'Sube 20 % el presupuesto de ese conjunto. Nunca de golpe.' },
+        { k: 'Escalar', t: 'Trae calificados a buen costo varios días', p: 'Sube 5 % al día mientras el costo por calificado siga bajo tu máximo. Nunca de golpe.' },
         { k: 'Cambiar', t: 'Leads baratos que no califican', p: 'El ángulo atrae al público equivocado: reescribe el gancho.' },
         { k: 'Apagar', t: 'Gasta y no trae nada', p: 'O la frecuencia diaria pasa de 2. Reemplázalo por un ángulo nuevo.' },
         { k: 'Esperar', t: 'Menos de 7 días', p: 'No se juzga lo que sigue aprendiendo.' },

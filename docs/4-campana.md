@@ -20,7 +20,7 @@ Campaña: Clientes potenciales · formulario instantáneo
 - Cuenta cuánto puedes pagar por un cliente: ticket × margen. Si un cliente vale USD 1.500 y ganas la mitad, un cliente
   que te cuesta USD 300 en anuncios está bien.
 - Para partir: **USD 10 a 20 al día** por conjunto, sin tocarlo durante 7 días. Menos que eso, Meta no alcanza a aprender.
-- Nunca subas de golpe: de a 20 % cada 3-4 días, y solo al conjunto que trae calificados.
+- Nunca subas de golpe: 5 % al día mientras el costo por calificado siga bajo tu máximo, y solo al conjunto que trae calificados.
 
 ## Ajustes que Meta activa solo (revísalos uno por uno)
 - Expansión de público y de ubicación geográfica: decide si la quieres.
