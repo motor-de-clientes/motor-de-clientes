@@ -117,8 +117,9 @@ export const PASOS = [
     resumen: 'De 3 a 5 anuncios, un ángulo cada uno.',
     bloques: [
       { tipo: 'flujo', pasos: ['Gancho 0-3 s', 'Problema', 'Demo o prueba', 'Un solo llamado'] },
-      { tipo: 'prompt', titulo: 'Que Claude te proponga y te escriba', texto: 'Con negocio/PERFIL.md y negocio/OFERTA.md, propón 5 ángulos distintos (un dolor por anuncio) en una tabla: ángulo, primera frase y por qué atrae al cliente correcto. Escribe guion de video y texto de 2 líneas para los 3 mejores, guárdalos en negocio/anuncios/ y pásalos por el agente auditor-meta.' },
-      { tipo: 'checklist', items: ['Cada anuncio ataca un dolor distinto', 'Las 2 primeras líneas dicen qué ofrezco y para quién', 'Grabé al menos 2 videos verticales con subtítulos', 'Leí cada texto en voz alta y corregí lo que yo no diría', 'El auditor dio PASS'] },
+      { tipo: 'flujo', pasos: ['Imagen: frase que filtra', 'Para quién es', 'Prueba o cifra', 'Un solo llamado'] },
+      { tipo: 'prompt', titulo: 'Que Claude te proponga y te escriba', texto: 'Con negocio/PERFIL.md y negocio/OFERTA.md, propón 5 ángulos distintos (un dolor por anuncio) en una tabla: ángulo, primera frase y por qué atrae al cliente correcto. Para los 3 mejores escribe: 1) guion de video vertical de 30 a 45 segundos para grabarme yo (gancho que filtra en los primeros 3 segundos, problema, prueba, un solo llamado); 2) una imagen 4:5 con una frase grande que diga para quién es y un subtítulo corto; 3) 2 textos principales y 2 titulares para usarlos como anuncio flexible. Guárdalos en negocio/anuncios/ y pásalos por el agente auditor-meta.' },
+      { tipo: 'checklist', items: ['Cada anuncio ataca un dolor distinto', 'El gancho dice para quién es (y para quién no)', 'Grabé al menos 2 videos verticales con subtítulos, con mi cara', 'Hice al menos 1 imagen por ángulo ganador', 'Leí cada texto en voz alta y corregí lo que yo no diría', 'El auditor dio PASS'] },
     ],
   },
   {
