@@ -86,7 +86,7 @@ function fila(nombre, m, ls, ahora) {
   return {
     anuncio: nombre, gasto, impresiones: m ? m.impresiones : null, cpm: m ? m.cpm : null, frecuencia: m ? m.frecuencia : null, leadsMeta: m ? m.leads : null,
     leads: a.leads, calificados: a.calificados, agendas: a.agendas, ventas: a.ventas, monto: a.monto,
-    costoCalificado: gasto ? div(gasto, a.calificados) : null, roas: gasto ? a.monto / gasto : null, alerta: false,
+    costoCalificado: gasto ? div(gasto, a.calificados) : null, roas: gasto ? a.monto / gasto : null, alerta: false, diasActivo: m?.diasActivo ?? null, trabajo: null,
   }
 }
 
@@ -226,9 +226,113 @@ function llamadas(lista, ahora, dias) {
   }
 }
 
+// ---------- Trabajo de cada anuncio ----------
+// Atrae: gasta más que el promedio sin carestía ni cansancio. Cierra: gasta poco pero convierte al calificado barato.
+// Sobra: gasta sin traer calificados o sale demasiado caro. En observación: todo lo demás, o aún no tiene 7 días de gasto.
+export const TRABAJOS = {
+  atrae: 'Atrae', cierra: 'Cierra', sobra: 'Sobra', observacion: 'En observación',
+}
+const sumaPor = (xs, f) => xs.reduce((s, x) => s + (f(x) || 0), 0)
+function promedios(filas) {
+  const con = filas.filter((f) => f.gasto > 0)
+  const gasto = sumaPor(con, (f) => f.gasto), imp = sumaPor(con, (f) => f.impresiones), cal = sumaPor(con, (f) => f.calificados)
+  return {
+    n: con.length, gastoPorAnuncio: con.length ? gasto / con.length : 0, gasto,
+    cpm: imp ? (gasto / imp) * 1000 : null, frecuencia: imp ? sumaPor(con, (f) => (f.frecuencia || 0) * f.impresiones) / imp : null,
+    costoCalificado: cal ? gasto / cal : null,
+  }
+}
+// Devuelve, en el mismo orden que `filas`, { id, texto, motivo } (o null si el anuncio no trae datos de Meta).
+export function clasificarAnuncios(filas) {
+  const p = promedios(filas)
+  return filas.map((f) => {
+    if (f.gasto == null) return null
+    const r = (id, motivo) => ({ id, texto: TRABAJOS[id], motivo })
+    if (!(f.gasto > 0)) return r('observacion', 'No gastó nada en este período.')
+    if (f.diasActivo != null && f.diasActivo < 7) return r('observacion', `Lleva ${f.diasActivo} ${f.diasActivo === 1 ? 'día' : 'días'} con gasto: espera a juntar 7 antes de decidir.`)
+    if (f.calificados === 0) return r('sobra', 'Gasta y no trae ningún calificado.')
+    const cpmOk = p.cpm == null || f.cpm <= p.cpm, frecOk = p.frecuencia == null || f.frecuencia <= p.frecuencia
+    if (f.gasto > p.gastoPorAnuncio && cpmOk && frecOk) return r('atrae', 'Gasta más que el promedio, con CPM y frecuencia en orden: trae gente nueva a buen precio.')
+    if (f.gasto < p.gastoPorAnuncio && p.frecuencia != null && f.frecuencia > p.frecuencia && f.costoCalificado != null && p.costoCalificado != null && f.costoCalificado <= p.costoCalificado) return r('cierra', 'Gasta poco, la ve la misma gente varias veces y aun así el calificado sale barato: refuerza a quien ya te conoce.')
+    if (p.cpm && f.cpm > 1.5 * p.cpm) return r('sobra', 'Su CPM es más de 1,5 veces el promedio: mostrarlo cuesta demasiado.')
+    if (p.costoCalificado && f.costoCalificado != null && f.costoCalificado > 1.5 * p.costoCalificado) return r('sobra', 'Cada calificado cuesta más de 1,5 veces el promedio.')
+    return r('observacion', 'Todavía no destaca ni para bien ni para mal.')
+  })
+}
+
+// ---------- ¿Puedo gastar más mañana que ayer? ----------
+// Compara el costo por calificado de los últimos 7 días con el máximo que el alumno puede pagar (cpl_max).
+export function puedoGastarMas({ cplMax, conMeta, gasto7, calificados7 }) {
+  const base = { cplMax: cplMax ?? null, gasto7: gasto7 ?? null, calificados7: calificados7 ?? null, costo7: null }
+  if (!(cplMax > 0)) return { ...base, estado: 'sin_max', titulo: 'Define tu máximo en Configuración', texto: 'Para decir si puedes gastar más necesito saber cuánto puedes pagar por un cliente calificado. Ponlo en Configuración.' }
+  if (!conMeta) return { ...base, estado: 'sin_meta', titulo: 'Conecta Meta para saberlo', texto: 'Sin el gasto de tus anuncios no puedo calcular cuánto te cuesta cada calificado.' }
+  if (!(gasto7 > 0)) return { ...base, estado: 'sin_dato', titulo: 'Sin gasto en los últimos 7 días', texto: 'No hay gasto reciente para comparar.' }
+  if (!(calificados7 > 0)) return { ...base, estado: 'no', titulo: 'No: baja 5 % hoy', texto: `Gastaste ${money(gasto7)} en 7 días y no llegó ningún calificado.` }
+  const costo7 = gasto7 / calificados7
+  const comp = { ...base, costo7 }
+  const frase = `Tu costo por calificado de los últimos 7 días es ${money(costo7, 1)} y tu máximo es ${money(cplMax)}`
+  if (costo7 > cplMax) return { ...comp, estado: 'no', titulo: 'No: baja 5 % hoy', texto: `${frase}: estás pagando de más.` }
+  if (costo7 <= cplMax * 0.9) return { ...comp, estado: 'si', titulo: 'Sí: sube 5 % hoy', texto: `${frase}: te queda un margen de ${Math.round((1 - costo7 / cplMax) * 100)} %.` }
+  return { ...comp, estado: 'justo', titulo: 'Mantén el presupuesto', texto: `${frase}: estás al límite, sin margen para subir.` }
+}
+const money = (n, d = 0) => `USD ${Number(n).toLocaleString('es-CL', { minimumFractionDigits: d, maximumFractionDigits: d })}`
+
+// ---------- Salud de la cuenta (0 a 100) ----------
+// Cada chequeo suma sus puntos si está OK, la mitad si está en alerta (cerca del límite) y nada si falla.
+// Sin dato no suma ni resta: el puntaje se recalcula sobre el peso que sí se pudo evaluar.
+export const PESOS_SALUD = { medicion: 15, evento: 10, embudo: 5, anuncios: 10, desperdicio: 15, frecuencia: 10, costo: 15, contacto: 10, noshow: 10 }
+export function puntajeSalud({ contexto = {}, cplMax = null, conMeta = false, filas = [], velocidad = null, noShow = null }) {
+  const p = promedios(filas)
+  const checks = []
+  const add = (id, titulo, estado, detalle, extra = {}) => {
+    const peso = PESOS_SALUD[id]
+    checks.push({ id, titulo, peso, estado, puntos: estado === 'ok' ? peso : estado === 'alerta' ? peso / 2 : 0, detalle, ...extra })
+  }
+  const num = (v, d = 1) => Number(v).toLocaleString('es-CL', { minimumFractionDigits: d, maximumFractionDigits: d })
+  const pct = (f) => `${num(f * 100, 0)} %`
+  const nivel = (v, ok, alerta) => (v < ok ? 'ok' : v < alerta ? 'alerta' : 'falla') // menor es mejor
+
+  add('medicion', 'Medición conectada (píxel y llave)', contexto.medicion ? 'ok' : 'falla', contexto.medicion ? 'Meta recibe tus eventos.' : 'Falta el ID del píxel o la llave. Se conectan en Configuración.', { donde: 'config' })
+  add('evento', 'Evento de prueba visto en Meta', contexto.eventoVisto ? 'ok' : 'falla', contexto.eventoVisto ? 'Marcaste que viste tu evento de prueba.' : 'Manda un evento de prueba y míralo en «Probar eventos» (paso «Conecta Meta con tus ventas»).', { donde: 'impl' })
+  add('embudo', 'Embudo elegido', contexto.embudo ? 'ok' : 'falla', contexto.embudo ? `Elegiste el embudo ${contexto.embudo}.` : 'Todavía no eliges tu embudo (paso «Elige tu embudo»).', { donde: 'impl' })
+
+  const activos = filas.filter((f) => f.gasto > 0).length
+  if (!conMeta) add('anuncios', '3 o más anuncios activos con gasto', 'sin_dato', 'Conecta la lectura de Meta para verlo.', { donde: 'config' })
+  else add('anuncios', '3 o más anuncios activos con gasto', activos >= 3 ? 'ok' : activos === 2 ? 'alerta' : 'falla', `${activos} ${activos === 1 ? 'anuncio gastó' : 'anuncios gastaron'} en el período. Con menos de 3 no puedes comparar ganchos.`)
+
+  if (!conMeta || !p.gasto) add('desperdicio', 'Ningún anuncio gasta más del 20 % sin calificados', 'sin_dato', 'Necesita el gasto por anuncio.', { donde: 'config' })
+  else {
+    const peor = filas.filter((f) => f.gasto > 0 && f.calificados === 0).map((f) => ({ f, parte: f.gasto / p.gasto })).sort((a, b) => b.parte - a.parte)[0]
+    if (!peor) add('desperdicio', 'Ningún anuncio gasta más del 20 % sin calificados', 'ok', 'Todos los anuncios que gastan traen calificados.')
+    else add('desperdicio', 'Ningún anuncio gasta más del 20 % sin calificados', peor.parte > 0.2 ? 'falla' : peor.parte > 0.1 ? 'alerta' : 'ok', `«${peor.f.anuncio}» se lleva ${pct(peor.parte)} del gasto y no trae calificados.`)
+  }
+
+  if (!conMeta || p.frecuencia == null) add('frecuencia', 'Frecuencia promedio menor a 2', 'sin_dato', 'Necesita las impresiones de Meta.', { donde: 'config' })
+  else add('frecuencia', 'Frecuencia promedio menor a 2', p.frecuencia < 2 ? 'ok' : p.frecuencia < 2.5 ? 'alerta' : 'falla', `Cada persona ve tus anuncios ${num(p.frecuencia)} veces. Sobre 2 empieza el cansancio.`)
+
+  if (!(cplMax > 0)) add('costo', 'Costo por calificado bajo tu máximo', 'sin_dato', 'Falta definir cuánto puedes pagar por un calificado (Configuración).', { donde: 'config', faltaDefinir: true })
+  else if (!conMeta || p.costoCalificado == null) add('costo', 'Costo por calificado bajo tu máximo', 'sin_dato', 'Necesita gasto y calificados en el período.', { donde: 'config' })
+  else add('costo', 'Costo por calificado bajo tu máximo', p.costoCalificado <= cplMax ? 'ok' : p.costoCalificado <= cplMax * 1.2 ? 'alerta' : 'falla', `Pagas ${money(p.costoCalificado, 1)} por calificado y tu máximo es ${money(cplMax)}.`)
+
+  const prom = velocidad?.promedioMin
+  if (prom == null) add('contacto', 'Primer contacto en menos de 60 minutos', 'sin_dato', 'Todavía no hay leads contactados en el período.')
+  else add('contacto', 'Primer contacto en menos de 60 minutos', nivel(prom, 60, 120), `En promedio tardas ${prom < 90 ? `${Math.round(prom)} min` : `${num(prom / 60)} h`} en contactar a un lead.`)
+
+  if (noShow == null) add('noshow', 'No-show menor a 30 %', 'sin_dato', 'Todavía no hay citas ya vencidas para medirlo.')
+  else add('noshow', 'No-show menor a 30 %', noShow < 0.3 ? 'ok' : noShow < 0.375 ? 'alerta' : 'falla', `${pct(noShow)} de las citas vencidas no se presentó.`)
+
+  const evaluable = checks.filter((c) => c.estado !== 'sin_dato')
+  const pesoEval = sumaPor(evaluable, (c) => c.peso)
+  const puntos = sumaPor(evaluable, (c) => c.puntos)
+  const puntaje = pesoEval ? Math.round((puntos / pesoEval) * 100) : null
+  const tono = puntaje == null ? 'neutro' : puntaje >= 75 ? 'ok' : puntaje >= 50 ? 'alerta' : 'error'
+  const perdidos = evaluable.filter((c) => c.estado !== 'ok').sort((a, b) => (b.peso - b.puntos) - (a.peso - a.puntos))
+  return { puntaje, tono, pesoEvaluado: pesoEval, pesoTotal: 100, chequeos: checks.length, evaluados: evaluable.length, checks, mejorar: perdidos.slice(0, 3).map((c) => ({ id: c.id, titulo: c.titulo, detalle: c.detalle })) }
+}
+
 // ---------- Todo junto ----------
 // entrada: { leads, llamadas (ya normalizadas), meta: {actual, anterior} | null, ahora (ms), dias }
-export function calcularPanel({ leads, llamadas: lls, meta, ahora, dias }) {
+export function calcularPanel({ leads, llamadas: lls, meta, ahora, dias, cplMax = null, contexto = {} }) {
   const pAct = periodo(ahora, dias, 0), pPrev = periodo(ahora, dias, 1)
   const cohorte = (p) => leads.filter((l) => { const t = ts(l); return t != null && enPeriodo(diaLocal(t), p) })
   const cAct = cohorte(pAct), cPrev = cohorte(pPrev)
@@ -239,10 +343,19 @@ export function calcularPanel({ leads, llamadas: lls, meta, ahora, dias }) {
     gasto: s.gasto + (f.gasto || 0), impresiones: s.impresiones + (f.impresiones || 0), leadsMeta: s.leadsMeta + (f.leadsMeta || 0), leads: s.leads + f.leads,
     calificados: s.calificados + f.calificados, agendas: s.agendas + f.agendas, ventas: s.ventas + f.ventas, monto: s.monto + f.monto,
   }), { gasto: 0, impresiones: 0, leadsMeta: 0, leads: 0, calificados: 0, agendas: 0, ventas: 0, monto: 0 })
+  clasificarAnuncios(filas).forEach((t, i) => { filas[i].trabajo = t })
+  const calif = (ls) => ls.filter((l) => ORDEN.indexOf(l.etapa || 'nuevo') >= 1).length
+  const p7 = periodo(ahora, 7, 0)
+  const gasto7 = mAct ? (mAct.diario || []).filter((d) => enPeriodo(d.fecha, p7)).reduce((s, d) => s + d.gasto, 0) : null
+  const calificados7 = calif(cohorte(p7))
+  const kp = kpis(act, prev, mAct, meta?.anterior || null)
+  const hoyDatos = hoy(leads, cAct, ahora)
   return {
-    dias, periodo: pAct, ahora: new Date(ahora).toISOString(), conMeta: !!mAct,
-    kpis: kpis(act, prev, mAct, meta?.anterior || null),
-    hoy: hoy(leads, cAct, ahora),
+    dias, periodo: pAct, ahora: new Date(ahora).toISOString(), conMeta: !!mAct, cplMax: cplMax > 0 ? cplMax : null,
+    kpis: kp,
+    hoy: hoyDatos,
+    gastar: puedoGastarMas({ cplMax, conMeta: !!mAct, gasto7, calificados7 }),
+    salud: puntajeSalud({ contexto, cplMax, conMeta: !!mAct, filas, velocidad: hoyDatos.velocidad, noShow: kp.find((k) => k.id === 'noshow')?.valor ?? null }),
     marketing: { filas, totales: { ...tot, cpm: tot.impresiones ? (tot.gasto / tot.impresiones) * 1000 : null, costoCalificado: tot.gasto ? div(tot.gasto, tot.calificados) : null, roas: tot.gasto ? tot.monto / tot.gasto : null }, serie: serie(cAct, mAct, ahora, dias), conMeta: !!mAct },
     embudo: embudo(act, mAct),
     llamadas: llamadas(lls, ahora, dias),

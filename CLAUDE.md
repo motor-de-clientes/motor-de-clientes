@@ -10,6 +10,17 @@ qué paso de la pestaña Implementación va (`pasoActual`, `completados`, `check
 `datos/llamadas/` o `.env` (con las mismas reglas de siempre) aparece allá, y lo que él haga lo ves tú. Con «Datos de ejemplo» el panel
 muestra `datos-ejemplo/` (ficticio, de solo lectura): nunca lo edites ni lo mezcles con los datos del alumno.
 
+**Conector MCP `motor-de-clientes` (`.mcp.json`, `mcp/servidor.mjs`): prefiérelo para leer y escribir el panel** en vez de editar archivos a mano. Herramientas:
+`estado_panel` (paso actual, embudo elegido, qué llaves están configuradas, sin sus valores), `marcar_paso`, `listar_leads`, `mover_etapa` (calificado, agendado,
+venta con monto, no_show, descartado; respeta simulación y modo en vivo), `resumen` (KPI, cuello de botella, qué hacer hoy), `metricas_meta` (lectura de Meta con la
+misma caché del panel), `puntaje_salud` y `guardar_llamada` (valida la forma del JSON de `datos/llamadas/`). Si el conector no está disponible, usa los archivos y
+`node scripts/crm.mjs` como siempre. Los botones «Abrir en Claude / Codex» del panel te lanzan con un prompt del curso ya puesto: ese texto es la tarea.
+
+- **Embudo elegido:** el alumno lo elige en el paso `embudo` y queda en `datos/progreso.json` (`embudo`: `A`, `B` o `C`). Respétalo en el resto del curso: A es formulario de Meta, B es página con agenda y C es WhatsApp. No lo cambies por tu cuenta ni dentro de las 3 primeras semanas.
+- **Máximo por calificado:** `cpl_max` en `datos/progreso.json` es lo que el alumno puede pagar por un cliente calificado. Si falta, pídeselo antes de opinar sobre costos.
+- **Puntaje de salud (0 a 100):** lo calcula `panel/analisis.mjs` (9 chequeos con peso; lo que no tiene dato no suma ni resta). Para explicárselo al alumno usa `puntaje_salud` y habla de lo que más puntos devuelve, no del número.
+- **Demo estática:** `npm run demo` genera `dist-demo/` (solo datos de ejemplo, sin tu `.env`). No se sube a GitHub.
+
 ## Llamadas, citas y no-show
 - **Puntuar una llamada:** cuando el alumno pegue una transcripción (Google Meet, Fathom, lo que sea), usa el agente `puntuar-llamada`. Puntúa con
   `datos/criterios-llamadas.md` (el alumno lo edita en Configuración) y escribe `datos/llamadas/AAAA-MM-DD-<nombre>.json`. La pestaña

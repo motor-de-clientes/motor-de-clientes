@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "motor-de-clientes": {
+      "command": "node",
+      "args": ["mcp/servidor.mjs"]
+    }
+  }
+}

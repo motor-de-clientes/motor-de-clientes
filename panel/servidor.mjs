@@ -4,101 +4,21 @@
 // Escucha SOLO en 127.0.0.1. Las llaves viven en .env y esta API nunca las devuelve.
 
 import http from 'node:http'
-import { readFileSync, writeFileSync, existsSync, mkdirSync, renameSync, copyFileSync, chmodSync } from 'node:fs'
+import { readFileSync, writeFileSync, existsSync, copyFileSync, chmodSync } from 'node:fs'
 import { spawn } from 'node:child_process'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import * as crm from '../scripts/crm-lib.mjs'
 import { PASOS } from './pasos.mjs'
-import { calcularPanel } from './analisis.mjs'
-import { ErrorHttp, mal, sinLlaves, errorDeRed, leerLeadsDe, leerLlamadas, ahoraDe, obtenerMeta, probarAds, leerCriterios, guardarCriterios } from './datos.mjs'
+import { ErrorHttp, mal, sinLlaves, errorDeRed, probarAds, leerCriterios, guardarCriterios } from './datos.mjs'
+import { MODULOS_CLIENTE, guardarProgresoCliente, estadoEnv, estadoPanel, panelCompleto, metricasMeta, listarLeads, moverLead } from './nucleo.mjs'
+import { abrirAgente } from './agente.mjs'
 
 const AQUI = dirname(fileURLToPath(import.meta.url))
 const RAIZ = crm.RAIZ
 const PUERTO = Number(process.env.PANEL_PORT) || 4747
 const LIMITE_CUERPO = 5 * 1024 * 1024
 const ARCH_ENV = resolve(RAIZ, '.env')
-const ARCH_PROGRESO = resolve(RAIZ, 'datos/progreso.json')
-
-// ---------- Progreso (datos/progreso.json) ----------
-const IDS = PASOS.map((p) => p.id)
-// Casillas por paso: el índice de cada casilla cuenta todas las checklist del paso en orden.
-const CASILLAS = Object.fromEntries(PASOS.map((p) => [p.id, p.bloques.filter((b) => b.tipo === 'checklist').reduce((s, b) => s + b.items.length, 0)]))
-const progresoInicial = () => ({ pasoActual: IDS[0], completados: [], checks: {} })
-
-function normalizarProgreso(x, estricto) {
-  if (!x || typeof x !== 'object' || Array.isArray(x)) throw mal('El progreso debe ser un objeto.')
-  let actual = x.pasoActual
-  if (Number.isInteger(actual) && IDS[actual]) actual = IDS[actual]
-  if (!IDS.includes(actual)) { if (estricto) throw mal(`pasoActual «${actual}» no existe.`); actual = IDS[0] }
-  const comp = Array.isArray(x.completados) ? x.completados : []
-  if (estricto && (!Array.isArray(x.completados) || comp.some((id) => !IDS.includes(id)))) throw mal('completados tiene un paso que no existe.')
-  const completados = IDS.filter((id) => comp.includes(id))
-  const checks = {}
-  const crudo = x.checks && typeof x.checks === 'object' && !Array.isArray(x.checks) ? x.checks : {}
-  if (estricto && x.checks !== undefined && crudo !== x.checks) throw mal('checks debe ser un objeto.')
-  for (const [id, lista] of Object.entries(crudo)) {
-    if (!IDS.includes(id)) { if (estricto) throw mal(`checks: el paso «${id}» no existe.`); continue }
-    const arr = Array.isArray(lista) ? lista : []
-    const validos = arr.filter((i) => Number.isInteger(i) && i >= 0 && i < CASILLAS[id])
-    if (estricto && (!Array.isArray(lista) || validos.length !== arr.length)) throw mal(`checks: casillas inválidas en «${id}».`)
-    if (validos.length) checks[id] = [...new Set(validos)].sort((a, b) => a - b)
-  }
-  return { pasoActual: actual, completados, checks }
-}
-
-function leerProgreso() {
-  try { return normalizarProgreso(JSON.parse(readFileSync(ARCH_PROGRESO, 'utf8')), false) } catch { return progresoInicial() }
-}
-
-function guardarProgreso(p) {
-  mkdirSync(dirname(ARCH_PROGRESO), { recursive: true })
-  const tmp = `${ARCH_PROGRESO}.tmp`
-  writeFileSync(tmp, JSON.stringify({ ...p, actualizado: new Date().toISOString() }, null, 2) + '\n')
-  renameSync(tmp, ARCH_PROGRESO)
-}
-
-// ---------- Negocio: cuántos campos de PERFIL.md y OFERTA.md están llenos ----------
-function contarCampos(rel) {
-  const ruta = resolve(RAIZ, rel)
-  if (!existsSync(ruta)) return { llenos: 0, total: 0 }
-  const lineas = readFileSync(ruta, 'utf8').split(/\r?\n/)
-  let total = 0, llenos = 0, actual = null
-  const cerrar = () => { if (actual) { total++; if (actual.lleno) llenos++ } }
-  for (const l of lineas) {
-    const m = l.match(/^\s*[-*]\s+\*\*(.+?)\*\*\s*(.*)$/)
-    if (m) { cerrar(); actual = { lleno: m[2].replace(/^:\s*/, '').trim().length > 0 }; continue }
-    if (!actual) continue
-    if (/^#/.test(l)) { cerrar(); actual = null; continue }
-    // Líneas de continuación (por ejemplo «1. …» bajo las preguntas filtro): cuentan si traen texto real.
-    if (l.replace(/^\s*(\d+[.)]|[-*])?\s*/, '').trim()) actual.lleno = true
-  }
-  cerrar()
-  return { llenos, total }
-}
-
-// ---------- Estado visible (sin valores de llaves) ----------
-const marca = (k) => (crm.env(k) ? 'configurado' : 'falta')
-function estadoEnv() {
-  return {
-    META_PIXEL_ID: marca('META_PIXEL_ID'), META_CAPI_TOKEN: marca('META_CAPI_TOKEN'), META_TEST_EVENT_CODE: marca('META_TEST_EVENT_CODE'),
-    META_AD_ACCOUNT_ID: marca('META_AD_ACCOUNT_ID'), META_ADS_TOKEN: marca('META_ADS_TOKEN'), CAPI_LIVE: crm.enVivo(),
-  }
-}
-
-function estadoPanel(ejemplo) {
-  const propios = crm.leerLeads().length
-  return {
-    progreso: leerProgreso(),
-    env: estadoEnv(),
-    moneda: crm.env('MONEDA', 'USD'),
-    negocio: { perfil: contarCampos('negocio/PERFIL.md'), oferta: contarCampos('negocio/OFERTA.md') },
-    leads: crm.resumen(ejemplo ? leerLeadsDe(true) : undefined),
-    // Por defecto el panel abre en ejemplo mientras no haya leads propios ni cuenta de anuncios conectada.
-    ejemplo: { sugerido: propios === 0 && !crm.env('META_AD_ACCOUNT_ID') },
-    conteos: { leads: propios, llamadas: leerLlamadas(false).lista.length },
-  }
-}
 
 // ---------- Escribir el .env sin tocar las demás líneas ----------
 function actualizarEnv(cambios) {
@@ -213,38 +133,6 @@ function importar(body) {
   return { ok: true, ...r, leidos: filas.length, repetidos: validos - r.agregados }
 }
 
-function listarLeads(ejemplo) {
-  const lista = leerLeadsDe(ejemplo).map((l) => ({
-    clave: l.lead_id || l.email || l.telefono || '',
-    nombre: l.nombre, email: l.email, telefono: l.telefono, anuncio: l.anuncio, respuestas: l.respuestas,
-    etapa: l.etapa || 'nuevo', valor: l.valor, nota: l.nota, fecha: l.fecha, cita: l.cita, noShow: l.no_show === 'sí',
-  }))
-  lista.sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)))
-  return { ok: true, leads: lista }
-}
-
-async function moverLead(body) {
-  const lead = typeof body.lead === 'string' ? body.lead.trim() : ''
-  if (!lead) throw mal('Falta indicar a qué lead mover.')
-  const nota = typeof body.nota === 'string' ? body.nota.trim().slice(0, 500) : ''
-  try {
-    if (body.etapa === 'descartado') return { ok: true, ...crm.descartar(lead, nota) }
-    if (body.etapa === 'no_show') return { ok: true, ...crm.marcarNoShow(lead, nota) }
-  } catch (e) { throw mal(e.message) }
-  if (!['calificado', 'agendado', 'venta'].includes(body.etapa)) throw mal('Esa etapa no existe.')
-  const cita = body.etapa === 'agendado' && typeof body.cita === 'string' && body.cita.trim() ? body.cita.trim() : ''
-  let monto
-  if (body.etapa === 'venta') {
-    monto = Number(String(body.monto ?? '').replace(',', '.'))
-    if (!Number.isFinite(monto) || monto <= 0) throw mal('Pon el monto de la venta (un número mayor que 0).')
-  }
-  try {
-    return { ok: true, ...(await crm.moverEtapa(lead, body.etapa, monto, nota, { timeoutMs: 20000, cita })) }
-  } catch (e) {
-    throw mal(errorDeRed(e) || sinLlaves(e.message))
-  }
-}
-
 // Los cambios a la planilla van de a uno: dos clics seguidos no se pisan.
 let cola = Promise.resolve()
 const enSerie = (fn) => { const p = cola.then(fn); cola = p.catch(() => {}); return p }
@@ -253,18 +141,10 @@ const enSerie = (fn) => { const p = cola.then(fn); cola = p.catch(() => {}); ret
 const flag = (url) => url.searchParams.get('ejemplo') === '1'
 const diasDe = (url) => { const d = Number(url.searchParams.get('dias') || 30); if (![7, 30, 90].includes(d)) throw mal('El rango debe ser 7, 30 o 90 días.'); return d }
 
-async function panelCompleto(url) {
-  const ejemplo = flag(url), dias = diasDe(url), ahora = ahoraDe(ejemplo)
-  const meta = await obtenerMeta(dias, ejemplo, ahora)
-  const lls = leerLlamadas(ejemplo)
-  const calculo = calcularPanel({ leads: leerLeadsDe(ejemplo), llamadas: lls.lista, meta: meta.estado === 'ok' ? meta : null, ahora, dias })
-  const { actual, anterior, ...metaInfo } = meta
-  return { ok: true, ejemplo, ...calculo, meta: { ...metaInfo, cuentaMeta: meta.cuenta || null }, erroresLlamadas: lls.errores }
-}
-
 const RUTAS = {
   'GET /api/estado': (_, url) => estadoPanel(flag(url)),
-  'POST /api/progreso': (b) => { const p = normalizarProgreso(b, true); guardarProgreso(p); return { ok: true, progreso: p } },
+  'POST /api/progreso': (b) => ({ ok: true, progreso: guardarProgresoCliente(b) }),
+  'POST /api/abrir-agente': (b) => abrirAgente(b),
   'POST /api/credenciales': (b) => guardarCredenciales(b),
   'POST /api/modo': (b) => cambiarModo(b),
   'POST /api/probar': () => probarConexion(),
@@ -273,13 +153,8 @@ const RUTAS = {
   'POST /api/importar': (b) => enSerie(() => importar(b)),
   'GET /api/leads': (_, url) => listarLeads(flag(url)),
   'POST /api/etapa': (b) => enSerie(() => moverLead(b)),
-  'GET /api/panel': (_, url) => panelCompleto(url),
-  'GET /api/meta': async (_, url) => {
-    const dias = diasDe(url), ejemplo = flag(url), m = await obtenerMeta(dias, ejemplo, ahoraDe(ejemplo))
-    if (m.estado === 'error') throw new ErrorHttp(400, m.error, { estado: 'error', codigo: m.codigo, ayuda: m.ayuda })
-    if (m.estado === 'sin_conectar') return { ok: true, ...m }
-    return { ok: true, estado: 'ok', fuente: m.fuente, cuenta: m.cuenta || null, dias, ...m.actual, anterior: m.anterior, cache: !!m.cache }
-  },
+  'GET /api/panel': (_, url) => panelCompleto(diasDe(url), flag(url)),
+  'GET /api/meta': (_, url) => metricasMeta(diasDe(url), flag(url)),
   'GET /api/criterios': (_, url) => ({ ok: true, ...leerCriterios(flag(url)) }),
   'POST /api/criterios': (b) => { guardarCriterios(b.texto); return { ok: true } },
 }
@@ -288,7 +163,7 @@ const ESCRIBEN = new Set(['POST /api/credenciales', 'POST /api/importar', 'POST 
 
 const ARCHIVOS = Object.fromEntries([
   ['/', ['index.html', 'text/html; charset=utf-8']], ['/index.html', ['index.html', 'text/html; charset=utf-8']],
-  ...['pasos', 'util', 'estado', 'widgets', 'vistas', 'config', 'app'].map((n) => [`/${n}.mjs`, [`${n}.mjs`, 'text/javascript; charset=utf-8']]),
+  ...MODULOS_CLIENTE.map((n) => [`/${n}.mjs`, [`${n}.mjs`, 'text/javascript; charset=utf-8']]),
 ])
 
 // Solo páginas servidas por este mismo panel pueden llamarlo (una web cualquiera no).

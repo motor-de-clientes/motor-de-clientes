@@ -1,21 +1,27 @@
-// La cabina: barra superior, KPI, pestañas, y la pestaña Implementación (los 9 pasos de pasos.mjs).
+// La cabina: barra superior, pestañas fijas, KPI, y la pestaña Implementación (los pasos de pasos.mjs).
 import { PASOS } from './pasos.mjs'
-import { h, pill, api, $, iconoCheck } from './util.mjs'
+import { h, pill, api, $, iconoCheck, ESTATICO, MSG_DEMO } from './util.mjs'
 import { S, IDS, firma, progresoLimpio, aplicarEstado, hooks, q } from './estado.mjs'
 import { ACCIONES, recargarTodo } from './widgets.mjs'
+ACCIONES['elegir-embudo'] = accionElegirEmbudo
 import { barraKpis, vistaHoy, vistaMarketing, vistaEmbudo, vistaLlamadas, hayEditorAbierto } from './vistas.mjs'
 import { vistaConfig } from './config.mjs'
+import { bloqueEmbudos, bloqueTabla, bloqueRecomendacion, accionElegirEmbudo, franjaEmbudo, botonesAgente } from './bloques.mjs'
 
 const PESTANAS = [['hoy', 'Hoy'], ['marketing', 'Marketing'], ['embudo', 'Embudo'], ['llamadas', 'Llamadas'], ['config', 'Configuración'], ['impl', 'Implementación']]
 const CON_DATOS = ['hoy', 'marketing', 'embudo', 'llamadas']
 const CON_KPI = ['hoy', 'marketing', 'embudo']
+const CARGA_PANEL = [...CON_DATOS, 'config'] // Configuración también lee el panel (puntaje de salud)
 const VISTAS = { hoy: vistaHoy, marketing: vistaMarketing, embudo: vistaEmbudo, llamadas: vistaLlamadas }
 const guardado = (k, v) => { try { return v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v) } catch { return null } }
 
 // ---------- Guardar progreso (de a uno, en orden) ----------
 let colaGuardado = Promise.resolve(), guardando = 0
 function guardarProgreso() {
+  if (ESTATICO) return Promise.resolve() // la demo no guarda nada
   const copia = progresoLimpio(JSON.parse(firma(S.progreso)))
+  // Valores explícitos: null borra lo que ya no está elegido o definido (si falta la clave, el servidor conserva lo guardado).
+  copia.embudo ??= null; copia.cpl_max ??= null
   guardando++
   colaGuardado = colaGuardado.then(async () => {
     const j = await api('/api/progreso', copia)
@@ -33,10 +39,11 @@ function pintarControles() {
   $('rango').replaceChildren(...[7, 30, 90].map((d) => h('button', { type: 'button', class: `seg${S.dias === d ? ' activo' : ''}`, 'aria-pressed': String(S.dias === d), onclick: () => cambiarRango(d) }, `${d} días`)))
   $('datos').replaceChildren(
     h('button', { type: 'button', class: `seg${S.ejemplo ? ' activo' : ''}`, 'aria-pressed': String(S.ejemplo), onclick: () => cambiarDatos(true) }, 'Datos de ejemplo'),
-    h('button', { type: 'button', class: `seg${!S.ejemplo ? ' activo' : ''}`, 'aria-pressed': String(!S.ejemplo), onclick: () => cambiarDatos(false) }, 'Mis datos'))
+    h('button', { type: 'button', class: `seg${!S.ejemplo ? ' activo' : ''}`, 'aria-pressed': String(!S.ejemplo), disabled: ESTATICO, title: ESTATICO ? MSG_DEMO : null, onclick: () => cambiarDatos(false) }, 'Mis datos'))
   const f = $('franja-ejemplo'); f.hidden = !S.ejemplo
-  if (S.ejemplo) f.replaceChildren(h('strong', null, 'DATOS DE EJEMPLO'), h('span', null, ' · así se verá tu panel cuando conectes todo. Los nombres y las cifras son inventados.'),
-    h('span', { class: 'franja-acc' }, h('button', { type: 'button', class: 'btn chico', onclick: () => irPestana('impl') }, 'Empezar la implementación'), h('button', { type: 'button', class: 'btn chico', onclick: () => cambiarDatos(false) }, 'Ver mis datos')))
+  if (S.ejemplo) f.replaceChildren(h('strong', null, ESTATICO ? 'DEMOSTRACIÓN · DATOS DE EJEMPLO' : 'DATOS DE EJEMPLO'),
+    h('span', null, ESTATICO ? ` · ${MSG_DEMO} Los nombres y las cifras son inventados.` : ' · así se verá tu panel cuando conectes todo. Los nombres y las cifras son inventados.'),
+    ESTATICO ? null : h('span', { class: 'franja-acc' }, h('button', { type: 'button', class: 'btn chico', onclick: () => irPestana('impl') }, 'Empezar la implementación'), h('button', { type: 'button', class: 'btn chico', onclick: () => cambiarDatos(false) }, 'Ver mis datos')))
 }
 
 async function cambiarRango(d) {
@@ -70,7 +77,7 @@ async function irPestana(id) {
   S.pestana = id; S.aviso = null; S.editando = null; S.msgSubida = null; S.confirmandoVivo = false
   history.replaceState(null, '', `#${id}`)
   pintarPestanas()
-  if (CON_DATOS.includes(id)) await cargarPanel()
+  if (CARGA_PANEL.includes(id)) await cargarPanel()
   pintarVista()
   window.scrollTo({ top: 0 })
 }
@@ -91,7 +98,7 @@ function pintarVista() {
     vista.replaceChildren(VISTAS[S.pestana](S.panel))
   } else {
     kp.hidden = true; kp.replaceChildren()
-    vista.replaceChildren(S.pestana === 'config' ? vistaConfig() : implementacion())
+    vista.replaceChildren(S.pestana === 'config' ? vistaConfig(S.panel) : implementacion())
   }
 }
 
@@ -99,9 +106,13 @@ hooks.refrescar = () => { pintarControles(); pintarProgreso(); pintarLateral(); 
 hooks.vista = pintarVista
 hooks.recargar = async () => { await Promise.all([cargarPanel(), recargarTodo()]); pintarControles(); pintarVista() }
 hooks.irPestana = irPestana
+hooks.guardarProgreso = guardarProgreso
+hooks.paso = () => pintarPaso()
+hooks.irAlPaso = (id) => irAlPaso(id)
 
 // ---------- Implementación (pasos) ----------
-let olPasos = null, mainPaso = null
+let olPasos = null, mainPaso = null, franja = null
+const irAlPaso = (id) => irA(Math.max(0, IDS.indexOf(id)))
 
 function implementacion() {
   olPasos = h('ol', { id: 'pasos' })
@@ -109,7 +120,8 @@ function implementacion() {
   const progreso = h('div', { class: 'progreso' },
     h('div', { class: 'progreso-txt', id: 'progreso-txt' }),
     h('div', { class: 'barra', id: 'barra', role: 'progressbar', 'aria-label': 'Progreso del curso', 'aria-valuemin': '0' }, h('i')))
-  const cont = h('div', { class: 'layout-impl' }, h('nav', { class: 'lateral', 'aria-label': 'Pasos del curso' }, progreso, olPasos), mainPaso)
+  franja = h('div', { id: 'franja-embudo-impl' })
+  const cont = h('div', { class: 'apilado' }, franja, h('div', { class: 'layout-impl' }, h('nav', { class: 'lateral', 'aria-label': 'Pasos del curso' }, progreso, olPasos), mainPaso))
   queueMicrotask(() => { pintarProgreso(); pintarLateral(); pintarPaso() })
   return cont
 }
@@ -158,10 +170,11 @@ async function desmarcar() {
 function pintarPaso() {
   if (!mainPaso || !mainPaso.isConnected) return
   S.vivos = []
+  if (franja) franja.replaceChildren(franjaEmbudo(irAlPaso))
   const paso = PASOS[S.idx]
   const hecho = S.progreso.completados.includes(paso.id)
   let base = 0
-  const bloques = paso.bloques.map((b) => { const el = dibujarBloque(b, paso, base); if (b.tipo === 'checklist') base += b.items.length; return el })
+  const bloques = paso.bloques.map((b, i) => { const el = dibujarBloque(b, paso, base, i); if (b.tipo === 'checklist') base += b.items.length; return el })
   const ultimo = S.idx === PASOS.length - 1
   mainPaso.replaceChildren(
     h('div', { class: 'cabecera-paso' },
@@ -170,20 +183,23 @@ function pintarPaso() {
       h('p', { class: 'resumen' }, paso.resumen)),
     h('div', { class: 'bloques' }, bloques),
     h('div', { class: 'pie' },
-      h('button', { type: 'button', class: 'btn primario', onclick: marcarListo }, ultimo ? 'Marcar paso como listo' : 'Marcar paso como listo y seguir'),
+      h('button', { type: 'button', class: 'btn primario', disabled: ESTATICO, title: ESTATICO ? MSG_DEMO : null, onclick: marcarListo }, ultimo ? 'Marcar paso como listo' : 'Marcar paso como listo y seguir'),
       ultimo && hecho ? h('p', { class: 'texto-bloque', role: 'status' }, 'Terminaste el recorrido. Desde aquí, la rutina es la revisión semanal.') : null,
       h('div', { class: 'nav' },
         S.idx > 0 ? h('button', { type: 'button', class: 'btn', onclick: () => irA(S.idx - 1) }, 'Anterior') : null,
         !ultimo ? h('button', { type: 'button', class: 'btn', onclick: () => irA(S.idx + 1) }, 'Siguiente') : null,
-        hecho ? h('button', { type: 'button', class: 'btn enlace', onclick: desmarcar }, 'Desmarcar como listo') : null)))
+        hecho && !ESTATICO ? h('button', { type: 'button', class: 'btn enlace', onclick: desmarcar }, 'Desmarcar como listo') : null)))
 }
 
-function dibujarBloque(b, paso, base) {
+function dibujarBloque(b, paso, base, indice) {
   switch (b.tipo) {
     case 'texto': return h('p', { class: 'texto-bloque' }, b.texto)
     case 'flujo': return h('ol', { class: 'flujo', 'aria-label': 'Secuencia' }, b.pasos.map((t) => h('li', null, h('span', { class: 'ficha' }, t))))
     case 'tarjetas': return h('div', { class: 'tarjetas' }, b.items.map((c) => h('div', { class: 'card' }, h('div', { class: 'k' }, c.k), h('div', { class: 't' }, c.t), h('p', { class: 'p' }, c.p))))
-    case 'prompt': return bloqueCopiable(b, 'Copiar para mi Claude', '')
+    case 'prompt': return bloqueCopiable(b, 'Copiar para mi Claude', '', { pasoId: paso.id, indice })
+    case 'embudos': return bloqueEmbudos(b)
+    case 'tabla': return bloqueTabla(b)
+    case 'recomendacion': return bloqueRecomendacion(b)
     case 'comandos': return bloqueCopiable(b, 'Copiar comando', 'cmd')
     case 'checklist': return checklist(b, paso, base)
     case 'arbol': return h('pre', { class: 'arbol', tabindex: '0', 'aria-label': 'Estructura' }, b.lineas.join('\n'))
@@ -192,9 +208,10 @@ function dibujarBloque(b, paso, base) {
   }
 }
 
-function bloqueCopiable(b, etiqueta, extra) {
+function bloqueCopiable(b, etiqueta, extra, agente) {
   const boton = h('button', { type: 'button', class: 'btn chico' }, etiqueta)
   const estado = h('span', { class: 'solo-lectores', role: 'status' })
+  const estadoAgente = h('p', { class: 'nota', role: 'status' })
   let t
   boton.addEventListener('click', async () => {
     try { await navigator.clipboard.writeText(b.texto) } catch {
@@ -205,7 +222,9 @@ function bloqueCopiable(b, etiqueta, extra) {
     boton.textContent = 'Copiado'; estado.textContent = 'Copiado al portapapeles'
     clearTimeout(t); t = setTimeout(() => { boton.textContent = etiqueta; estado.textContent = '' }, 2200)
   })
-  return h('div', { class: `caja ${extra}`.trim() }, b.titulo ? h('div', { class: 'rotulo' }, b.titulo) : null, h('pre', null, b.texto), boton, estado)
+  const abrir = agente ? botonesAgente(agente.pasoId, agente.indice, estadoAgente) : []
+  return h('div', { class: `caja ${extra}`.trim() }, b.titulo ? h('div', { class: 'rotulo' }, b.titulo) : null, h('pre', null, b.texto),
+    h('div', { class: 'fila' }, boton, abrir), estado, abrir.length ? estadoAgente : null)
 }
 
 function checklist(b, paso, base) {
@@ -213,7 +232,7 @@ function checklist(b, paso, base) {
     const n = base + i
     const marcada = (S.progreso.checks[paso.id] || []).includes(n)
     return h('li', null, h('label', null,
-      h('input', { type: 'checkbox', checked: marcada, onchange: (e) => {
+      h('input', { type: 'checkbox', checked: marcada, disabled: ESTATICO, onchange: (e) => {
         const set = new Set(S.progreso.checks[paso.id] || [])
         e.target.checked ? set.add(n) : set.delete(n)
         if (set.size) S.progreso.checks[paso.id] = [...set].sort((x, y) => x - y); else delete S.progreso.checks[paso.id]
@@ -224,10 +243,11 @@ function checklist(b, paso, base) {
 }
 
 // ---------- Actualización automática ----------
-const firmaPanel = (p) => firma({ k: p.kpis, m: p.marketing, e: p.embudo.etapas, l: p.llamadas, me: p.meta, h: [p.hoy.alertas.map((a) => a.cantidad), p.hoy.llamar.map((x) => x.clave + x.etapa), p.hoy.agendas.map((x) => x.clave + x.tag + x.etapa)] })
+const firmaPanel = (p) => firma({ s: p.salud?.puntaje, g: p.gastar?.estado, k: p.kpis, m: p.marketing, e: p.embudo.etapas, l: p.llamadas, me: p.meta, h: [p.hoy.alertas.map((a) => a.cantidad), p.hoy.llamar.map((x) => x.clave + x.etapa), p.hoy.agendas.map((x) => x.clave + x.tag + x.etapa)] })
 const escribiendo = () => document.activeElement?.matches('input, textarea, select') || hayEditorAbierto()
 
 async function sondear() {
+  if (ESTATICO) return
   if (S.ocupado || guardando || document.visibilityState !== 'visible') return
   const j = await api(`/api/estado${q()}`)
   if (!j.progreso) return
@@ -243,7 +263,7 @@ async function sondear() {
     if (S.pestana === 'impl' && !escribiendo()) pintarPaso()
   }
   if (antes !== firma({ e: j.env, n: j.negocio, l: j.leads, c: j.conteos })) { pintarControles(); if (S.pestana === 'impl') S.vivos.forEach((f) => f()); else if (S.pestana === 'config' && !escribiendo()) pintarVista(); cambio = true }
-  if (CON_DATOS.includes(S.pestana)) {
+  if (CARGA_PANEL.includes(S.pestana)) {
     const antesP = S.panel ? firmaPanel(S.panel) : ''
     const p = await cargarPanel()
     if (p.ok && firmaPanel(p) !== antesP && !escribiendo()) pintarVista()
@@ -258,16 +278,23 @@ if (inicial.progreso) {
   S.sigProg = firma(progresoLimpio(inicial.progreso))
   S.idx = Math.max(0, IDS.indexOf(S.progreso.pasoActual))
   const elegido = guardado('mdc.datos')
-  S.ejemplo = elegido ? elegido === 'ejemplo' : !!inicial.ejemplo?.sugerido
+  S.ejemplo = ESTATICO || (elegido ? elegido === 'ejemplo' : !!inicial.ejemplo?.sugerido)
   const dias = Number(guardado('mdc.dias')); if ([7, 30, 90].includes(dias)) S.dias = dias
   const hash = location.hash.slice(1)
   S.pestana = PESTANAS.some(([id]) => id === hash) ? hash : 'hoy'
   if (S.ejemplo) await recargarTodo()
   pintarControles(); pintarPestanas()
-  if (CON_DATOS.includes(S.pestana)) await cargarPanel()
+  if (CARGA_PANEL.includes(S.pestana)) await cargarPanel()
   pintarVista()
 } else {
   $('vista').replaceChildren(h('p', { class: 'texto-bloque' }, 'No pude cargar el panel. Ciérralo y ábrelo de nuevo.'))
 }
+if (ESTATICO) document.body.classList.add('estatico')
 setInterval(sondear, 5000)
 document.addEventListener('visibilitychange', sondear)
+
+// Las pestañas quedan pegadas arriba: lo que se pega debajo de ellas (el menú de pasos en el celular) necesita saber su alto.
+const barraPest = document.querySelector('.barra-pest')
+const medirPest = () => document.documentElement.style.setProperty('--alto-pest', `${barraPest.offsetHeight}px`)
+medirPest()
+if ('ResizeObserver' in window) new ResizeObserver(medirPest).observe(barraPest); else addEventListener('resize', medirPest)

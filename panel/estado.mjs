@@ -9,7 +9,7 @@ export const S = {
   ejemplo: false, dias: 30, panel: null, pestana: 'hoy', leads: null, aviso: null, editando: null, ocupado: false, confirmandoVivo: false, msgSubida: null, vivos: [],
 }
 export const firma = (x) => JSON.stringify(x)
-export const progresoLimpio = (p) => ({ pasoActual: p.pasoActual, completados: p.completados, checks: p.checks })
+export const progresoLimpio = (p) => ({ pasoActual: p.pasoActual, completados: p.completados, checks: p.checks, ...(p.embudo ? { embudo: p.embudo } : {}), ...(p.cpl_max ? { cpl_max: p.cpl_max } : {}) })
 
 export function aplicarEstado(j) {
   S.estado = j
@@ -18,5 +18,5 @@ export function aplicarEstado(j) {
 
 
 // Los datos de ejemplo se piden con ?ejemplo=1. refrescar() lo registra app.mjs.
-export const hooks = { refrescar: () => {}, recargar: async () => {}, irPestana: () => {}, vista: () => {} }
+export const hooks = { refrescar: () => {}, recargar: async () => {}, irPestana: () => {}, vista: () => {}, guardarProgreso: async () => {}, paso: () => {}, irAlPaso: () => {} }
 export const q = (extra = '') => { const p = new URLSearchParams(extra); if (S.ejemplo) p.set('ejemplo', '1'); const t = p.toString(); return t ? `?${t}` : '' }

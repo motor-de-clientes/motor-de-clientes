@@ -25,7 +25,23 @@ export const pill = (texto, tipo = '') => h('span', { class: `pill ${tipo}`.trim
 export const detalle = (j) => ('codigo' in j || /^Meta respondió/.test(j.error) ? 'Meta dice: ' : '') + String(j.error).replace(/^Meta respondió \d+: /, '')
 export const $ = (id) => document.getElementById(id)
 
+// En la demo publicada (window.MDC_ESTATICO) no hay servidor: se leen archivos JSON ya calculados y nada se guarda.
+export const ESTATICO = typeof window !== 'undefined' && window.MDC_ESTATICO === true
+export const MSG_DEMO = 'Esta es una demostración. Descarga el kit para usarlo con tus datos.'
+async function apiEstatica(ruta, cuerpo) {
+  if (cuerpo !== undefined) return { ok: false, error: MSG_DEMO, demo: true }
+  const u = new URL(ruta, 'http://demo.local')
+  const nombre = u.pathname.replace(/^\/api\//, '')
+  const dias = u.searchParams.get('dias')
+  try {
+    const r = await fetch(new URL(`./api/${nombre}${dias ? `-${dias}` : ''}.json`, import.meta.url))
+    if (!r.ok) return { ok: false, error: 'Esa pantalla no está en la demostración.' }
+    return await r.json()
+  } catch { return { ok: false, error: 'No pude cargar la demostración.' } }
+}
+
 export async function api(ruta, cuerpo) {
+  if (ESTATICO) return apiEstatica(ruta, cuerpo)
   try {
     const r = await fetch(ruta, cuerpo === undefined ? {} : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(cuerpo) })
     $('red').hidden = true

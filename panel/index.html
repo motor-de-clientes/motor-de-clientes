@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Motor de Clientes · Cabina</title>
+<link rel="icon" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800;900&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
@@ -46,7 +47,7 @@ button, input { font: inherit; color: inherit; }
 
 /* ---------- Estructura ---------- */
 .layout-impl { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 0 44px; align-items: start; }
-.lateral { position: sticky; top: 20px; }
+.lateral { position: sticky; top: calc(var(--alto-pest, 52px) + 16px); }
 .lateral ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .paso-btn { width: 100%; display: grid; grid-template-columns: 30px 1fr; gap: 12px; align-items: center; text-align: left; background: none; border: 1px solid transparent; border-radius: 12px; padding: 9px 10px; cursor: pointer; font-weight: 600; line-height: 1.25; }
 .paso-btn:hover { background: var(--franja); }
@@ -157,7 +158,7 @@ tfoot td { font-weight: 700; border-bottom: 0; border-top: 1.5px solid var(--tin
   .tope-in { padding: 10px 16px; }
   .contenedor { padding: 16px 16px 72px; }
   .layout-impl { grid-template-columns: minmax(0, 1fr); }
-  .lateral { position: sticky; top: 0; z-index: 5; background: var(--blanco); border-bottom: 1px solid var(--borde); padding: 8px 0; overflow: hidden; margin-bottom: 16px; }
+  .lateral { position: sticky; top: var(--alto-pest, 48px); z-index: 5; background: var(--blanco); border-bottom: 1px solid var(--borde); padding: 8px 0; overflow: hidden; margin-bottom: 16px; }
   .lateral .progreso { display: none; }
   .lateral ol { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; scroll-snap-type: x proximity; }
   .lateral li { flex: none; scroll-snap-align: start; }
@@ -181,7 +182,7 @@ tfoot td { font-weight: 700; border-bottom: 0; border-top: 1.5px solid var(--tin
 [hidden] { display: none !important; }
 input[type=datetime-local] { width: 100%; min-height: 46px; padding: 9px 13px; border: 1.5px solid var(--borde-fuerte); border-radius: 12px; background: var(--blanco); font: 400 16px var(--mono); }
 textarea { width: 100%; font: 400 14.5px/1.55 var(--mono); border: 1.5px solid var(--borde-fuerte); border-radius: 12px; padding: 12px; background: var(--blanco); resize: vertical; }
-.contenedor { max-width: 1180px; margin: 0 auto; padding: 20px 24px 96px; }
+.contenedor { max-width: 1180px; margin: 0 auto; padding: 22px 24px 96px; }
 
 /* ---------- Controles de la barra superior ---------- */
 .controles { display: flex; gap: 10px 14px; align-items: center; flex-wrap: wrap; }
@@ -196,12 +197,13 @@ textarea { width: 100%; font: 400 14.5px/1.55 var(--mono); border: 1.5px solid v
 .franja-acc { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
 
 /* ---------- Pestañas y KPI ---------- */
-.pestanas { display: flex; gap: 2px; border-bottom: 1.5px solid var(--borde); overflow-x: auto; margin: 18px 0 22px; }
-.pestana { background: none; border: 0; border-bottom: 3px solid transparent; margin-bottom: -1.5px; padding: 12px 16px; font: 700 16px var(--texto); cursor: pointer; color: var(--gris); white-space: nowrap; }
+/* Las pestañas van siempre justo bajo la cabecera, pegadas arriba al hacer scroll. La barra de KPI va debajo y solo en algunas. */
+.barra-pest { position: sticky; top: 0; z-index: 30; background: var(--blanco); border-bottom: 1.5px solid var(--borde); }
+.pestanas { display: flex; gap: 2px; overflow-x: auto; max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+.pestana { background: none; border: 0; border-bottom: 3px solid transparent; padding: 12px 16px; font: 700 16px var(--texto); cursor: pointer; color: var(--gris); white-space: nowrap; flex: none; }
 .pestana:hover { color: var(--tinta); }
 .pestana.activa { color: var(--tinta); border-bottom-color: var(--naranja); }
-#kpis { margin-top: 18px; }
-#kpis + .pestanas { margin-top: 18px; }
+#kpis { margin-bottom: 20px; }
 .kpis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
 .kpi { border: 1px solid var(--borde); border-radius: 16px; padding: 14px 16px; background: var(--blanco); display: grid; gap: 2px; align-content: start; }
 .kpi-t { font: 600 12px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--gris); }
@@ -283,9 +285,66 @@ h2.subt { font-size: 22px; font-weight: 800; }
   .franja-acc { margin-left: 0; }
   .controles { width: 100%; }
   .pestana { padding: 11px 13px; font-size: 15px; }
+  .pestanas { padding: 0 16px; }
+  /* Cabecera compacta: menos alto antes de las pestañas */
+  .tope-in { padding: 8px 16px; gap: 6px 12px; }
+  .controles { gap: 6px 8px; }
+  .seg { padding: 3px 9px; min-height: 32px; font-size: 12px; }
+  .franja-ejemplo { padding: 8px 16px; font-size: 12.5px; gap: 4px 8px; }
+  .franja-acc .btn.chico { min-height: 32px; padding: 3px 10px; font-size: 13.5px; }
+  .embudos { grid-template-columns: minmax(0, 1fr); }
+  .salud-num { gap: 10px 14px; }
   .accion-dia h2 { font-size: 19px; }
   .sub { grid-template-columns: 105px 1fr auto; }
 }
+
+/* ---------- Tres embudos, tabla, recomendación, franja de embudo ---------- */
+.embudos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.embudo-card { background: var(--blanco); border: 1px solid var(--borde); border-radius: 16px; padding: 20px; display: grid; gap: 14px; align-content: start; }
+.embudo-card.elegido { border: 2px solid var(--naranja); background: var(--naranja-suave); padding: 19px; }
+.embudo-cab { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.embudo-cab h3 { font-size: 20px; font-weight: 800; flex: 1 1 140px; }
+.embudo-letra { width: 34px; height: 34px; border-radius: 10px; background: var(--naranja); color: var(--tinta); display: grid; place-items: center; font: 900 18px var(--titulos); flex: none; }
+.flujo-chico { gap: 6px 4px; }
+.flujo-chico .ficha { padding: 5px 10px; font-size: 13.5px; border-radius: 9px; }
+.flujo-chico li:not(:last-child)::after { font-size: 14px; }
+.flujo-chico li { gap: 4px; }
+.embudo-datos { margin: 0; display: grid; gap: 4px; }
+.embudo-datos dt { font: 600 12px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--naranja-txt); margin-top: 8px; }
+.embudo-datos dt:first-child { margin-top: 0; }
+.embudo-datos dd { margin: 0; font-size: 16px; }
+.tabla-comparar { min-width: 640px; }
+.tabla-comparar th[scope=row] { font: 700 16px var(--texto); text-transform: none; letter-spacing: 0; color: var(--tinta); border-bottom: 1px solid var(--borde); padding: 12px; vertical-align: top; }
+.tabla-wrap:focus-visible { outline-offset: 0; }
+.recomendacion { border: 2px solid var(--naranja); background: var(--naranja-suave); border-radius: 16px; padding: 20px 22px; display: grid; gap: 8px; }
+.recomendacion h3 { font-size: 22px; font-weight: 800; }
+.recomendacion p { font-size: 17.5px; max-width: 75ch; }
+.btn.marcado { background: var(--naranja-suave); border-color: var(--naranja); border-width: 2px; }
+.elegir-embudo .fila { gap: 8px; }
+.franja-embudo { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; padding: 12px 16px; border: 1px solid var(--borde); border-radius: 14px; background: var(--franja); margin-bottom: 18px; }
+.franja-embudo.hay { border-left: 4px solid var(--naranja); }
+.franja-embudo .flujo { flex: 1 1 260px; }
+.ok-txt { color: var(--ok); } .error-txt { color: var(--error); }
+.caja .fila { margin: 0 0 4px; }
+.caja .nota { margin-top: 8px; }
+
+/* ---------- Salud y «¿puedo gastar más?» ---------- */
+.card.salud { display: grid; gap: 14px; }
+.salud-num { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 22px; }
+.salud-puntaje b { font: 900 56px/1 var(--titulos); letter-spacing: -0.03em; }
+.salud-puntaje span { font: 600 20px var(--mono); color: var(--gris); }
+.salud-puntaje.ok b { color: var(--ok); } .salud-puntaje.alerta b { color: var(--alerta); } .salud-puntaje.error b { color: var(--error); }
+.salud-barra { flex: 1 1 200px; height: 12px; background: var(--borde); border-radius: 99px; overflow: hidden; }
+.salud-barra i { display: block; height: 100%; border-radius: 99px; background: var(--gris); }
+.salud-barra i.ok { background: var(--ok); } .salud-barra i.alerta { background: var(--alerta); } .salud-barra i.error { background: var(--error); }
+.mejorar { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 4px; font-size: 16px; }
+.card.gastar { display: grid; gap: 8px; }
+.card.gastar h2 { font-size: 26px; }
+.card.gastar.ok { background: var(--ok-fondo); border-color: #BFE3CF; border-left: 4px solid var(--ok); }
+.card.gastar.error { background: var(--error-fondo); border-color: #F4BDB7; border-left: 4px solid var(--error); }
+.card.gastar.alerta { background: var(--alerta-fondo); border-color: #F2D9A0; border-left: 4px solid var(--alerta); }
+.tabla-salud th[scope=row] { font: 700 16px var(--texto); text-transform: none; letter-spacing: 0; color: var(--tinta); border-bottom: 1px solid var(--borde); padding: 12px; vertical-align: top; min-width: 190px; }
+.tabla-salud { min-width: 640px; }
 </style>
 </head>
 <body>
@@ -301,9 +360,11 @@ h2.subt { font-size: 22px; font-weight: 800; }
   </div>
 </header>
 <div id="franja-ejemplo" class="franja-ejemplo" role="note" hidden></div>
+<div class="barra-pest">
+  <nav class="pestanas" id="pestanas" role="tablist" aria-label="Secciones de la cabina"></nav>
+</div>
 <div class="contenedor">
   <div id="kpis" hidden></div>
-  <nav class="pestanas" id="pestanas" role="tablist" aria-label="Secciones de la cabina"></nav>
   <section id="vista" role="tabpanel" aria-live="off"></section>
 </div>
 <script type="module" src="/app.mjs"></script>

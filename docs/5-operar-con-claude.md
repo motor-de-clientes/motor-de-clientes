@@ -12,7 +12,7 @@
 ## Cómo se decide (por anuncio, con datos de al menos 7 días)
 | Si el anuncio… | Entonces |
 |---|---|
-| Trae calificados a buen costo varios días seguidos | **Escalar**: +20 % de presupuesto a su conjunto |
+| Trae calificados a buen costo varios días seguidos | **Escalar**: +5 % al día a su conjunto mientras el costo por calificado siga bajo tu máximo (sobre el máximo, −5 %) |
 | Trae leads baratos pero ninguno califica | **Cambiar**: el ángulo atrae al público equivocado; reescribe el gancho |
 | Gasta y no trae nada, o la frecuencia diaria pasa de 2 | **Apagar** y reemplazar por un ángulo nuevo |
 | Lleva menos de 7 días o pocos resultados | **Esperar**. No se juzga lo que sigue aprendiendo |

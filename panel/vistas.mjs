@@ -18,6 +18,25 @@ export function barraKpis(panel) {
   }))
 }
 
+// ---------- Salud de la cuenta ----------
+const ETIQUETA_SALUD = { ok: 'Sana', alerta: 'Con fallas', error: 'En riesgo', neutro: 'Sin evaluar' }
+export const ESTADO_CHEQUEO = { ok: ['OK', 'ok'], alerta: ['Alerta', 'alerta'], falla: ['Falla', 'error'], sin_dato: ['Sin dato', ''] }
+
+export function tarjetaSalud(panel) {
+  const s = panel.salud
+  const cabeza = s.puntaje == null
+    ? h('p', { class: 'nota' }, 'Todavía no hay nada que evaluar. Conecta tu medición y tus anuncios y aquí verás qué tan sana está tu cuenta.')
+    : h('div', { class: 'salud-num' },
+      h('div', { class: `salud-puntaje ${s.tono}` }, h('b', null, String(s.puntaje)), h('span', null, ' / 100')),
+      h('div', { class: 'salud-barra', role: 'img', 'aria-label': `Puntaje de salud ${s.puntaje} de 100` }, h('i', { class: s.tono, style: `width:${s.puntaje}%` })),
+      pill(ETIQUETA_SALUD[s.tono], s.tono === 'neutro' ? '' : s.tono))
+  return h('section', { class: 'card salud' },
+    h('div', { class: 'fila entre' }, h('div', { class: 'rotulo-mono' }, 'Salud de tu cuenta'), h('button', { type: 'button', class: 'btn chico', onclick: () => hooks.irPestana('config') }, 'Ver el detalle')),
+    cabeza,
+    s.mejorar.length ? h('div', null, h('div', { class: 'nota' }, 'Lo que más puntos te devuelve:'), h('ul', { class: 'mejorar' }, s.mejorar.map((m) => h('li', null, h('strong', null, `${m.titulo}. `), m.detalle)))) : null,
+    s.puntaje != null ? h('p', { class: 'nota' }, `Se evaluaron ${s.evaluados} de ${s.chequeos} chequeos (${s.pesoEvaluado} de 100 puntos posibles). Lo que no tiene dato no suma ni resta.`) : null)
+}
+
 const vacioCrm = () => h('div', { class: 'card' }, h('h3', null, 'Todavía no hay leads en este período'), h('p', { class: 'nota' }, 'Sube la descarga de Meta en la pestaña Implementación (paso «Tus leads») o pídele a tu Claude que importe tus leads. Para ver cómo se verá tu panel, cambia a «Datos de ejemplo» arriba.'))
 
 // ---------- Hoy ----------
@@ -79,6 +98,7 @@ export function vistaHoy(panel) {
   const sinDatos = panel.resumenCrm.leads === 0 && hoy.llamar.length === 0 && hoy.agendas.length === 0
   const v = hoy.velocidad
   return h('div', { class: 'apilado' },
+    tarjetaSalud(panel),
     h('section', { class: 'card accion-dia' },
       h('div', { class: 'rotulo-mono' }, 'Acción del día'),
       h('h2', null, hoy.prioridad),
@@ -140,6 +160,17 @@ function graficoSemanal(serie, dias) {
   return svg
 }
 
+const TONO_TRABAJO = { atrae: 'ok', cierra: 'ok', sobra: 'error', observacion: '' }
+const TONO_GASTAR = { si: 'ok', no: 'error', justo: 'alerta', sin_max: 'alerta', sin_meta: 'alerta', sin_dato: '' }
+function tarjetaGastar(panel) {
+  const g = panel.gastar
+  return h('section', { class: `card gastar ${TONO_GASTAR[g.estado]}` },
+    h('div', { class: 'rotulo-mono' }, '¿Puedo gastar más mañana que ayer?'),
+    h('h2', null, g.titulo), h('p', null, g.texto),
+    g.estado === 'sin_max' ? h('div', { class: 'fila' }, h('button', { type: 'button', class: 'btn chico', onclick: () => hooks.irPestana('config') }, 'Definir mi máximo')) : null,
+    g.costo7 != null ? h('p', { class: 'nota' }, 'Compara el costo por calificado de los últimos 7 días con lo máximo que puedes pagar por un cliente calificado. Con 10 % de margen o más, subir 5 % es seguro; subir más de 20 % de golpe reinicia el aprendizaje de Meta.') : null)
+}
+
 export function vistaMarketing(panel) {
   const mk = panel.marketing, conMeta = mk.conMeta
   const filas = mk.filas.filter((f) => filtroMk === 'todos' || (filtroMk === 'con' ? f.ventas > 0 : f.ventas === 0))
@@ -152,23 +183,25 @@ export function vistaMarketing(panel) {
   return h('div', { class: 'apilado' },
     bannerMeta(panel),
     panel.resumenCrm.leads === 0 && !conMeta ? vacioCrm() : null,
+    tarjetaGastar(panel),
     alerta ? h('div', { class: 'resultado alerta' }, h('strong', null, `${alerta.anuncio} gasta y no trae calificados`), h('div', { class: 'pequeno' }, `${fmtUsd(alerta.gasto)} gastados y ${alerta.leads} ${alerta.leads === 1 ? 'lead' : 'leads'}, ninguno calificó. Es el primero que revisaría: cambia el gancho o apágalo (con tu OK escrito).`)) : null,
     h('section', { class: 'card apilado' },
       h('div', { class: 'fila entre' }, h('h2', { class: 'subt' }, 'De qué anuncio llegó cada lead'),
         h('div', { class: 'chips', role: 'group', 'aria-label': 'Filtro de anuncios' }, chip('todos', 'Todos'), chip('con', 'Con ventas'), chip('sin', 'Sin ventas'))),
       filas.length ? h('div', { class: 'tabla-wrap' }, h('table', { class: 'tabla-mk' },
-        h('thead', null, h('tr', null, th('Anuncio', false), conMeta ? [th('Gasto'), th('Impresiones'), th('CPM'), th('Frec.'), th('Leads Meta')] : null, th('Leads CRM'), th('Calific.'), th('Agendas'), th('Ventas'), th('Monto'), conMeta ? [th('Costo / calific.'), th('ROAS')] : null)),
+        h('thead', null, h('tr', null, th('Anuncio', false), conMeta ? [th('Gasto'), th('Impresiones'), th('CPM'), th('Frec.'), th('Leads Meta')] : null, th('Leads CRM'), th('Calific.'), th('Agendas'), th('Ventas'), th('Monto'), conMeta ? [th('Costo / calific.'), th('ROAS'), th('Trabajo del anuncio', false)] : null)),
         h('tbody', null, filas.map((f) => h('tr', { class: f.alerta ? 'fila-alerta' : '' },
           h('td', null, h('strong', null, f.anuncio), f.alerta ? h('div', null, pill('Gasta y no califica', 'vivo')) : null),
           conMeta ? [num(f.gasto, usd()), num(f.impresiones), num(f.cpm, usd(2)), num(f.frecuencia, (v) => fmtD(v, 1)), num(f.leadsMeta)] : null,
           num(f.leads), num(f.calificados), num(f.agendas), num(f.ventas), num(f.monto, usd()),
-          conMeta ? [num(f.costoCalificado, usd(2)), num(f.roas, (v) => (v == null ? '—' : `${fmtD(v, 1)}x`))] : null))),
+          conMeta ? [num(f.costoCalificado, usd(2)), num(f.roas, (v) => (v == null ? '—' : `${fmtD(v, 1)}x`)), h('td', { class: 'nowrap' }, f.trabajo ? h('span', { title: f.trabajo.motivo }, pill(f.trabajo.texto, TONO_TRABAJO[f.trabajo.id])) : '—')] : null))),
         h('tfoot', null, h('tr', null, h('td', null, 'Total'),
           conMeta ? [num(t.gasto, usd()), num(t.impresiones), num(t.cpm, usd(2)), h('td', { class: 'num' }, '—'), num(t.leadsMeta)] : null,
           num(t.leads), num(t.calificados), num(t.agendas), num(t.ventas), num(t.monto, usd()),
-          conMeta ? [num(t.costoCalificado, usd(2)), num(t.roas, (v) => (v == null ? '—' : `${fmtD(v, 1)}x`))] : null))))
+          conMeta ? [num(t.costoCalificado, usd(2)), num(t.roas, (v) => (v == null ? '—' : `${fmtD(v, 1)}x`)), h('td', null, '')] : null))))
         : h('p', { class: 'nota' }, 'Ningún anuncio cumple ese filtro en este período.'),
-      h('p', { class: 'nota' }, `Montos en ${S.estado?.moneda || 'USD'}. Los leads se cuentan por la fecha en que llegaron. «Leads Meta» es lo que reporta Meta; «Leads CRM», lo que hay en tu planilla.`)),
+      h('p', { class: 'nota' }, `Montos en ${S.estado?.moneda || 'USD'}. Los leads se cuentan por la fecha en que llegaron. «Leads Meta» es lo que reporta Meta; «Leads CRM», lo que hay en tu planilla.`),
+      conMeta ? h('p', { class: 'nota' }, 'Trabajo del anuncio: «Atrae» gasta más que el promedio sin carestía ni cansancio · «Cierra» gasta poco pero el calificado sale barato · «Sobra» gasta sin calificados o sale más de 1,5 veces más caro · «En observación» aún no destaca (pasa el cursor por la etiqueta para ver el porqué).') : null),
     h('section', { class: 'card apilado' },
       h('div', { class: 'fila entre' }, h('h2', { class: 'subt' }, `Gasto y ventas por ${S.dias === 7 ? 'día' : 'semana'}`),
         h('div', { class: 'leyenda' }, h('span', null, h('i', { class: 'punto gris' }), 'Gasto'), h('span', null, h('i', { class: 'punto naranja' }), 'Monto vendido'))),

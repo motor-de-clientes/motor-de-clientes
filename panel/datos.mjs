@@ -54,12 +54,13 @@ function juntarPorAnuncio(filas, p) {
   const dias = new Map()
   for (const r of filas) {
     if (r.fecha < p.desde || r.fecha > p.hasta) continue
-    const a = por.get(r.ad_id) || { id: r.ad_id, nombre: r.ad_name, gasto: 0, impresiones: 0, frecPond: 0, leads: 0 }
+    const a = por.get(r.ad_id) || { id: r.ad_id, nombre: r.ad_name, gasto: 0, impresiones: 0, frecPond: 0, leads: 0, diasActivo: 0 }
+    if (r.gasto > 0) a.diasActivo++
     a.gasto += r.gasto; a.impresiones += r.impresiones; a.frecPond += r.frecuencia * r.impresiones; a.leads += r.leads
     por.set(r.ad_id, a)
     dias.set(r.fecha, (dias.get(r.fecha) || 0) + r.gasto)
   }
-  const ads = [...por.values()].map((a) => ({ id: a.id, nombre: a.nombre, gasto: a.gasto, impresiones: a.impresiones, cpm: a.impresiones ? (a.gasto / a.impresiones) * 1000 : 0, frecuencia: a.impresiones ? a.frecPond / a.impresiones : 0, leads: a.leads }))
+  const ads = [...por.values()].map((a) => ({ id: a.id, nombre: a.nombre, gasto: a.gasto, impresiones: a.impresiones, cpm: a.impresiones ? (a.gasto / a.impresiones) * 1000 : 0, frecuencia: a.impresiones ? a.frecPond / a.impresiones : 0, leads: a.leads, diasActivo: a.diasActivo }))
   return { ads, diario: [...dias].map(([fecha, gasto]) => ({ fecha, gasto })) }
 }
 export function totalesMeta(ads) {

@@ -4,10 +4,15 @@
   "private": true,
   "description": "Motor de Clientes · Meta Ads con Claude. Sin dependencias.",
   "type": "module",
-  "engines": { "node": ">=18" },
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "panel": "node panel/servidor.mjs",
-    "crm": "node scripts/crm.mjs"
+    "crm": "node scripts/crm.mjs",
+    "demo": "node scripts/exportar-demo.mjs",
+    "mcp": "node mcp/servidor.mjs",
+    "test": "node scripts/probar-analisis.mjs"
   },
   "license": "MIT"
 }
