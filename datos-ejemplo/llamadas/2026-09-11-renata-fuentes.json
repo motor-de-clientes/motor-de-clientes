@@ -1,0 +1,20 @@
+{
+  "fecha": "2026-09-11T13:30:00.000Z",
+  "prospecto": "Renata Fuentes (EJEMPLO)",
+  "lead": "renata.fuentes@automotora-ejemplo.cl",
+  "closer": "Camila Ortega (EJEMPLO)",
+  "duracion_min": 49,
+  "resultado": "ganada",
+  "score": 88,
+  "subscores": {
+    "contexto": 23,
+    "presupuesto": 22,
+    "timing": 18,
+    "compromiso": 13,
+    "fit": 12
+  },
+  "gatillo": "«Me escriben a toda hora y perdemos los de la noche y el fin de semana»",
+  "objecion": "«No sé si me conviene el precio mensual»",
+  "como_se_supero": "Se calculó en voz alta cuántos autos extra tendría que vender al mes para pagar el plan.",
+  "recomendacion": "Usar siempre el cálculo de autos extra: funcionó. Agendar el onboarding de inmediato."
+}

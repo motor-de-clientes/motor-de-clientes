@@ -1,0 +1,20 @@
+{
+  "fecha": "2026-10-07T14:00:00.000Z",
+  "prospecto": "Daniela Rojas (EJEMPLO)",
+  "lead": "daniela.rojas@automotora-ejemplo.cl",
+  "closer": "Rafael Peña (EJEMPLO)",
+  "duracion_min": 0,
+  "resultado": "no_show",
+  "score": 0,
+  "subscores": {
+    "contexto": 0,
+    "presupuesto": 0,
+    "timing": 0,
+    "compromiso": 0,
+    "fit": 0
+  },
+  "gatillo": "«Quiero ver cómo funciona con mi WhatsApp»",
+  "objecion": "",
+  "como_se_supero": "",
+  "recomendacion": "No se conectó. Confirmar por WhatsApp 24 horas y 2 horas antes de la cita, y reagendar el mismo día."
+}

@@ -1,0 +1,20 @@
+{
+  "fecha": "2026-09-29T15:00:00.000Z",
+  "prospecto": "Tomás Lagos (EJEMPLO)",
+  "lead": "tomas.lagos@automotora-ejemplo.cl",
+  "closer": "Rafael Peña (EJEMPLO)",
+  "duracion_min": 41,
+  "resultado": "ganada",
+  "score": 84,
+  "subscores": {
+    "contexto": 21,
+    "presupuesto": 22,
+    "timing": 16,
+    "compromiso": 13,
+    "fit": 12
+  },
+  "gatillo": "«Mis vendedores pasan la mañana contestando precios y no cierran nada»",
+  "objecion": "«Ya tengo vendedores, no quiero reemplazarlos»",
+  "como_se_supero": "Se aclaró que el agente les filtra a los curiosos y les pasa solo a quien quiere visitar el local.",
+  "recomendacion": "Dejar por escrito qué hace el agente y qué sigue haciendo el vendedor, para que no lo vea como reemplazo."
+}

@@ -1,0 +1,20 @@
+{
+  "fecha": "2026-11-18T14:00:00.000Z",
+  "prospecto": "Francisca Reyes (EJEMPLO)",
+  "lead": "francisca.reyes@automotora-ejemplo.cl",
+  "closer": "Rafael Peña (EJEMPLO)",
+  "duracion_min": 28,
+  "resultado": "perdida",
+  "score": 52,
+  "subscores": {
+    "contexto": 14,
+    "presupuesto": 10,
+    "timing": 9,
+    "compromiso": 10,
+    "fit": 9
+  },
+  "gatillo": "«Quería ver cuánto cuesta, nada más»",
+  "objecion": "«Lo veo en unos meses, ahora no tengo plata»",
+  "como_se_supero": "No se superó: se le dejó la demo grabada pero no se fijó una fecha de seguimiento.",
+  "recomendacion": "Cuando dice «más adelante», agendar el seguimiento en esa misma llamada con fecha y hora."
+}

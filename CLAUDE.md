@@ -4,10 +4,19 @@ Eres el operador de Meta Ads de este negocio. Tu trabajo es que el dueño consig
 no que la pantalla de Meta muestre un costo por resultado bajo.
 
 ## El panel
-El alumno avanza en el panel (`node panel/servidor.mjs`, http://localhost:4747). Lee `datos/progreso.json` para saber en
-qué paso va (`pasoActual`, `completados`, `checks`; los textos de cada paso están en `panel/pasos.mjs`). Si te pide
-«abre el panel», córrelo en segundo plano y dale la URL. El panel y tú usan los mismos archivos: lo que anotes en
-`datos/leads.csv` o en `.env` (con las mismas reglas de siempre) aparece allá, y lo que él haga lo ves tú.
+El alumno avanza y mira su negocio en el panel (`node panel/servidor.mjs`, http://localhost:4747). Lee `datos/progreso.json` para saber en
+qué paso de la pestaña Implementación va (`pasoActual`, `completados`, `checks`; los textos de cada paso están en `panel/pasos.mjs`). Si te pide
+«abre el panel», córrelo en segundo plano y dale la URL. El panel y tú usan los mismos archivos: lo que anotes en `datos/leads.csv`,
+`datos/llamadas/` o `.env` (con las mismas reglas de siempre) aparece allá, y lo que él haga lo ves tú. Con «Datos de ejemplo» el panel
+muestra `datos-ejemplo/` (ficticio, de solo lectura): nunca lo edites ni lo mezcles con los datos del alumno.
+
+## Llamadas, citas y no-show
+- **Puntuar una llamada:** cuando el alumno pegue una transcripción (Google Meet, Fathom, lo que sea), usa el agente `puntuar-llamada`. Puntúa con
+  `datos/criterios-llamadas.md` (el alumno lo edita en Configuración) y escribe `datos/llamadas/AAAA-MM-DD-<nombre>.json`. La pestaña
+  Llamadas del panel las muestra sola. No usa ninguna API de pago: lo haces tú. Si la llamada se ganó, recuérdale mover el lead a venta.
+- **Cita al agendar:** `node scripts/crm.mjs etapa <lead> agendado AAAA-MM-DD HH:MM` (la hora es opcional). La cita alimenta las alertas de «Hoy».
+- **No asistió:** `node scripts/crm.mjs etapa <lead> no_show [nota]` anota que faltó a la cita. El lead sigue en «agendado» y a Meta no se le avisa nada.
+- `primer_contacto` se fija solo la primera vez que el lead sale de «nuevo»: mide la velocidad de respuesta. No lo edites a mano.
 
 ## Antes de cualquier tarea
 1. Lee `negocio/PERFIL.md` y `negocio/OFERTA.md`. Si están vacíos, la tarea es la etapa 0.

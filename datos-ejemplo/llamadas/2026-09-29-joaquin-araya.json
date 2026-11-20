@@ -1,0 +1,20 @@
+{
+  "fecha": "2026-09-29T15:00:00.000Z",
+  "prospecto": "Joaquín Araya (EJEMPLO)",
+  "lead": "joaquin.araya@automotora-ejemplo.cl",
+  "closer": "Camila Ortega (EJEMPLO)",
+  "duracion_min": 30,
+  "resultado": "seguimiento",
+  "score": 73,
+  "subscores": {
+    "contexto": 19,
+    "presupuesto": 17,
+    "timing": 14,
+    "compromiso": 11,
+    "fit": 12
+  },
+  "gatillo": "«Me llegó el anuncio de que atienden a quien vende más de 10 autos y justo es mi caso»",
+  "objecion": "«Quiero ver cómo se integra con mi sistema actual»",
+  "como_se_supero": "Se prometió una demo técnica con su sistema; quedó pendiente la fecha.",
+  "recomendacion": "Cerrar la fecha de la demo técnica hoy mismo. Mandar el resumen por WhatsApp antes de 24 horas."
+}

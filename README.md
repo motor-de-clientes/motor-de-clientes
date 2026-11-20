@@ -29,9 +29,17 @@ Claude te va a entrevistar, una pregunta a la vez, y va a llenar `negocio/PERFIL
 De ahí sigue solo por las etapas. Si en algún momento no sabes qué toca, pregúntale «¿qué sigue?».
 
 ## El panel
-Es una página que corre solo en tu computador y te lleva paso a paso: teoría corta, textos para copiarle a tu Claude,
-tus llaves de Meta, una prueba de conexión y tus leads. Tu Claude trabaja sobre esta misma carpeta y ve tu progreso
-(`datos/progreso.json`). Para abrirlo, elige una:
+Es tu cabina comercial: una página que corre solo en tu computador y te muestra el negocio entero, desde el anuncio
+hasta la llamada. Tu Claude trabaja sobre esta misma carpeta y ve lo mismo que tú. Tiene 6 pestañas:
+- **Hoy:** qué atacar ahora (leads sin contactar, calificados sin agenda, citas próximas) y a quién llamar, con botones para moverlos de etapa.
+- **Marketing:** cada anuncio con su gasto, CPM y frecuencia junto a sus leads, agendas, ventas y ROAS.
+- **Embudo:** de la impresión a la venta, con el costo por etapa y dónde está tu cuello de botella.
+- **Llamadas:** las llamadas que tu Claude puntúa (score, gatillo, objeción y recomendación).
+- **Configuración:** conectas Meta (eventos y lectura de anuncios), editas los criterios de puntaje y eliges si avisas de verdad a Meta.
+- **Implementación:** los 9 pasos para armarlo todo, con textos para copiarle a tu Claude.
+
+Arriba eliges el período (7, 30 o 90 días) y si ves **Datos de ejemplo** (una agencia ficticia, para ver cómo queda lleno) o **Mis datos**.
+Para abrirlo, elige una:
 - En la terminal, dentro de esta carpeta: `npm run panel` (o `node panel/servidor.mjs`).
 - Doble clic en `panel.command` (Mac) o `panel.bat` (Windows).
 - Pídele a tu Claude: «abre el panel».
@@ -44,7 +52,9 @@ Se abre en http://localhost:4747 y solo responde a tu computador. Tus llaves que
 | `CLAUDE.md` | Las instrucciones que sigue tu Claude: etapas, reglas y cuándo pedirte permiso |
 | `negocio/` | Tu perfil y tu oferta (plantillas que llena Claude contigo) |
 | `docs/` | Las 5 guías del curso, una por clase |
-| `panel/` | El panel local (`npm run panel`) |
+| `panel/` | La cabina comercial (`npm run panel`) |
+| `datos/` | Tus leads, llamadas y progreso (no se suben a GitHub) |
+| `datos-ejemplo/` | Datos ficticios de «Agentia» para ver el panel lleno (los genera `scripts/generar-ejemplo.mjs`) |
 | `scripts/crm.mjs` | El mini-CRM: planilla de leads + avisos a Meta (la lógica está en `scripts/crm-lib.mjs`) |
 | `prompts/` | Textos listos para pegar en Claude en cada momento |
 | `ejemplo/` | Un caso completo: agencia que vende agentes de WhatsApp a concesionarias |

@@ -8,8 +8,8 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 export const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const ARCHIVO = resolve(RAIZ, 'datos/leads.csv')
-const COLUMNAS = ['lead_id', 'fecha', 'nombre', 'email', 'telefono', 'origen', 'anuncio', 'campana', 'respuestas', 'fbc', 'etapa', 'valor', 'nota', 'actualizado']
+export const ARCHIVO = resolve(RAIZ, 'datos/leads.csv')
+export const COLUMNAS = ['lead_id', 'fecha', 'nombre', 'email', 'telefono', 'origen', 'anuncio', 'campana', 'respuestas', 'fbc', 'etapa', 'valor', 'nota', 'actualizado', 'primer_contacto', 'cita', 'no_show']
 
 // Etapas del embudo y el nombre del evento que recibe Meta. El orden importa: solo se avanza, no se retrocede.
 export const ETAPAS = {
@@ -70,8 +70,10 @@ export function parsearCsv(texto) {
 
 const celda = (v) => (/[",\n]/.test(String(v ?? '')) ? `"${String(v).replace(/"/g, '""')}"` : String(v ?? ''))
 
-export function leerLeads() {
-  return existsSync(ARCHIVO) ? parsearCsv(leerTexto(ARCHIVO)) : []
+// Con `archivo` se lee otra planilla (el panel lo usa para los datos de ejemplo). Una planilla vieja, sin las
+// columnas nuevas (primer_contacto, cita, no_show), se lee igual: esos campos quedan vacíos.
+export function leerLeads(archivo = ARCHIVO) {
+  return existsSync(archivo) ? parsearCsv(leerTexto(archivo)) : []
 }
 
 export function guardarLeads(leads) {
@@ -120,6 +122,18 @@ export function sumar(nuevos) {
   }
   guardarLeads(leads)
   return { agregados, total: leads.length }
+}
+
+// ---------- Citas ----------
+// Acepta AAAA-MM-DD o AAAA-MM-DD HH:MM (también con T). Devuelve el texto normalizado o lanza error.
+export function normalizarCita(v) {
+  const t = String(v || '').trim().replace('T', ' ')
+  const m = t.match(/^(\d{4})-(\d{2})-(\d{2})(?: (\d{1,2}):(\d{2}))?$/)
+  const mal = () => new Error(`La fecha de la cita debe ser AAAA-MM-DD o AAAA-MM-DD HH:MM (por ejemplo 2026-12-03 15:30); recibí «${v}».`)
+  if (!m) throw mal()
+  const [, a, me, d, hh, mm] = m
+  if (+me < 1 || +me > 12 || +d < 1 || +d > 31 || (hh !== undefined && (+hh > 23 || +mm > 59))) throw mal()
+  return hh === undefined ? `${a}-${me}-${d}` : `${a}-${me}-${d} ${hh.padStart(2, '0')}:${mm}`
 }
 
 // ---------- Evento para Meta ----------
@@ -207,6 +221,9 @@ export function buscarLead(leads, q) {
   return leads.filter((l) => (l.nombre || '').toLowerCase().includes(t))
 }
 
+// El primer contacto se fija una sola vez: la primera vez que el lead sale de «nuevo».
+const primerContacto = (lead) => (!lead.primer_contacto && (lead.etapa || 'nuevo') === 'nuevo' ? { primer_contacto: new Date().toISOString() } : {})
+
 // Lead que llegó por la web o la agenda (sin lead_id): se suma a la planilla y se avisa a Meta.
 export async function nuevoLead(nombre, email, telefono, fbc, opciones = {}) {
   const lead = { lead_id: '', fecha: new Date().toISOString(), nombre, email: normEmail(email), telefono: normTel(telefono), origen: 'web', fbc: fbc || '', etapa: 'nuevo' }
@@ -221,8 +238,9 @@ export async function moverEtapa(q, etapa, valor, nota, opciones = {}) {
   const lead = hallados[0]
   if (ORDEN.indexOf(etapa) <= ORDEN.indexOf(lead.etapa)) throw new Error(`${lead.nombre || lead.lead_id} ya está en «${lead.etapa}»; no se reenvía (Meta contaría dos veces).`)
   if (etapa === 'venta' && !valor) throw new Error('Una venta lleva su monto: node scripts/crm.mjs etapa <lead> venta <monto>')
+  const cita = opciones.cita && etapa === 'agendado' ? normalizarCita(opciones.cita) : ''
   const resultado = await enviar(armarEvento(lead, etapa, valor), opciones)
-  Object.assign(lead, { etapa, valor: valor || lead.valor, nota: nota || lead.nota, actualizado: new Date().toISOString() })
+  Object.assign(lead, { etapa, valor: valor || lead.valor, nota: nota || lead.nota, actualizado: new Date().toISOString(), ...primerContacto(lead), ...(cita ? { cita } : {}) })
   guardarLeads(leads)
   return { lead: lead.nombre || lead.lead_id, etapa, ...resultado }
 }
@@ -231,12 +249,24 @@ export async function moverEtapa(q, etapa, valor, nota, opciones = {}) {
 export function descartar(q, nota) {
   const leads = leerLeads(); const [l] = buscarLead(leads, q)
   if (!l) throw new Error(`No encontré «${q}».`)
-  Object.assign(l, { etapa: 'descartado', nota: nota || l.nota, actualizado: new Date().toISOString() }); guardarLeads(leads)
+  Object.assign(l, { ...primerContacto(l), etapa: 'descartado', nota: nota || l.nota, actualizado: new Date().toISOString() }); guardarLeads(leads)
   return { lead: l.nombre || l.lead_id, etapa: 'descartado', nota: 'a Meta no se le avisa nada' }
 }
 
-export function resumen() {
+// «No asistió»: queda anotado, la etapa sigue en agendado y a Meta no se le avisa nada.
+export function marcarNoShow(q, nota) {
   const leads = leerLeads()
+  const hallados = buscarLead(leads, q)
+  if (hallados.length !== 1) throw new Error(hallados.length ? `«${q}» calza con ${hallados.length} leads; usa el lead_id o el correo.` : `No encontré «${q}».`)
+  const lead = hallados[0]
+  if (lead.etapa !== 'agendado') throw new Error(`${lead.nombre || lead.lead_id} está en «${lead.etapa || 'nuevo'}»: «no asistió» solo se marca a quien está agendado.`)
+  if (lead.no_show === 'sí') throw new Error(`${lead.nombre || lead.lead_id} ya está marcado como «no asistió».`)
+  Object.assign(lead, { no_show: 'sí', nota: nota || lead.nota, actualizado: new Date().toISOString() })
+  guardarLeads(leads)
+  return { lead: lead.nombre || lead.lead_id, etapa: 'agendado', no_show: 'sí', nota: 'a Meta no se le avisa nada' }
+}
+
+export function resumen(leads = leerLeads()) {
   const cuenta = Object.fromEntries([...ORDEN, 'descartado'].map((e) => [e, leads.filter((l) => l.etapa === e).length]))
   const ventas = leads.filter((l) => l.etapa === 'venta').reduce((s, l) => s + Number(l.valor || 0), 0)
   const porAnuncio = {}

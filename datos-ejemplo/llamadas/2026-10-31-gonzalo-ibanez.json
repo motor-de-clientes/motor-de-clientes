@@ -1,0 +1,20 @@
+{
+  "fecha": "2026-10-31T17:30:00.000Z",
+  "prospecto": "Gonzalo Ibáñez (EJEMPLO)",
+  "lead": "gonzalo.ibanez@automotora-ejemplo.cl",
+  "closer": "Camila Ortega (EJEMPLO)",
+  "duracion_min": 51,
+  "resultado": "ganada",
+  "score": 91,
+  "subscores": {
+    "contexto": 24,
+    "presupuesto": 23,
+    "timing": 19,
+    "compromiso": 13,
+    "fit": 12
+  },
+  "gatillo": "«Vi tu demo del agente respondiendo a las 11 de la noche y me pasó exactamente eso la semana pasada»",
+  "objecion": "«Mis clientes se van a dar cuenta de que es un robot»",
+  "como_se_supero": "Se le mostró la conversación de la demo sin cortes y se le propuso probarlo 2 semanas con su propio WhatsApp.",
+  "recomendacion": "Cerrar en la misma llamada fue lo correcto. Pedir el pago de implementación antes de colgar."
+}

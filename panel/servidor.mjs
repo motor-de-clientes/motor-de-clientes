@@ -10,6 +10,8 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import * as crm from '../scripts/crm-lib.mjs'
 import { PASOS } from './pasos.mjs'
+import { calcularPanel } from './analisis.mjs'
+import { ErrorHttp, mal, sinLlaves, errorDeRed, leerLeadsDe, leerLlamadas, ahoraDe, obtenerMeta, probarAds, leerCriterios, guardarCriterios } from './datos.mjs'
 
 const AQUI = dirname(fileURLToPath(import.meta.url))
 const RAIZ = crm.RAIZ
@@ -17,18 +19,6 @@ const PUERTO = Number(process.env.PANEL_PORT) || 4747
 const LIMITE_CUERPO = 5 * 1024 * 1024
 const ARCH_ENV = resolve(RAIZ, '.env')
 const ARCH_PROGRESO = resolve(RAIZ, 'datos/progreso.json')
-
-class ErrorHttp extends Error {
-  constructor(status, mensaje, extra = {}) { super(mensaje); this.status = status; this.extra = extra }
-}
-const mal = (mensaje, extra) => new ErrorHttp(400, mensaje, extra)
-
-// Nunca dejamos pasar una llave en un mensaje de error.
-function sinLlaves(texto) {
-  let t = String(texto ?? '')
-  for (const k of ['META_CAPI_TOKEN', 'META_PAGE_TOKEN']) { const v = crm.env(k); if (v) t = t.split(v).join('***') }
-  return t
-}
 
 // ---------- Progreso (datos/progreso.json) ----------
 const IDS = PASOS.map((p) => p.id)
@@ -90,16 +80,23 @@ function contarCampos(rel) {
 // ---------- Estado visible (sin valores de llaves) ----------
 const marca = (k) => (crm.env(k) ? 'configurado' : 'falta')
 function estadoEnv() {
-  return { META_PIXEL_ID: marca('META_PIXEL_ID'), META_CAPI_TOKEN: marca('META_CAPI_TOKEN'), META_TEST_EVENT_CODE: marca('META_TEST_EVENT_CODE'), CAPI_LIVE: crm.enVivo() }
+  return {
+    META_PIXEL_ID: marca('META_PIXEL_ID'), META_CAPI_TOKEN: marca('META_CAPI_TOKEN'), META_TEST_EVENT_CODE: marca('META_TEST_EVENT_CODE'),
+    META_AD_ACCOUNT_ID: marca('META_AD_ACCOUNT_ID'), META_ADS_TOKEN: marca('META_ADS_TOKEN'), CAPI_LIVE: crm.enVivo(),
+  }
 }
 
-function estadoPanel() {
+function estadoPanel(ejemplo) {
+  const propios = crm.leerLeads().length
   return {
     progreso: leerProgreso(),
     env: estadoEnv(),
     moneda: crm.env('MONEDA', 'USD'),
     negocio: { perfil: contarCampos('negocio/PERFIL.md'), oferta: contarCampos('negocio/OFERTA.md') },
-    leads: crm.resumen(),
+    leads: crm.resumen(ejemplo ? leerLeadsDe(true) : undefined),
+    // Por defecto el panel abre en ejemplo mientras no haya leads propios ni cuenta de anuncios conectada.
+    ejemplo: { sugerido: propios === 0 && !crm.env('META_AD_ACCOUNT_ID') },
+    conteos: { leads: propios, llamadas: leerLlamadas(false).lista.length },
   }
 }
 
@@ -130,17 +127,20 @@ const CAMPOS = {
   META_PIXEL_ID: { ok: (v) => /^\d{5,25}$/.test(v), error: 'El ID del píxel son solo números (sin espacios ni letras). Cópialo de Administrador de eventos → tu conjunto de datos.' },
   META_CAPI_TOKEN: { ok: (v) => v.length > 20 && /^[\x21-\x7E]+$/.test(v) && !/["']/.test(v), error: 'La llave (token) parece incompleta o tiene espacios. Cópiala entera, sin comillas, desde «Generar token de acceso».' },
   META_TEST_EVENT_CODE: { ok: (v) => /^TEST[A-Za-z0-9_-]*$/.test(v), error: 'El código de prueba empieza con TEST (por ejemplo TEST12345). Lo ves en Administrador de eventos → Probar eventos.' },
+  META_AD_ACCOUNT_ID: { ok: (v) => /^\d{5,25}$/.test(v), error: 'El ID de la cuenta publicitaria son solo números, sin «act_». Lo ves en el Administrador de anuncios, arriba a la izquierda.' },
+  META_ADS_TOKEN: { ok: (v) => v.length > 20 && /^[\x21-\x7E]+$/.test(v) && !/["']/.test(v), error: 'La llave de lectura parece incompleta o tiene espacios. Cópiala entera, sin comillas.' },
 }
+// Estos tres se pueden borrar (null): el código de prueba, la cuenta de anuncios y la llave de lectura (que es opcional).
+const SE_PUEDEN_QUITAR = new Set(['META_TEST_EVENT_CODE', 'META_AD_ACCOUNT_ID', 'META_ADS_TOKEN'])
 
 function guardarCredenciales(body) {
   const cambios = {}
   for (const [clave, regla] of Object.entries(CAMPOS)) {
     const v = body[clave]
     if (v === undefined || v === '') continue
-    // Solo el código de prueba se puede quitar (pasar a modo en vivo real): null lo deja vacío.
-    if (v === null && clave === 'META_TEST_EVENT_CODE') { cambios[clave] = ''; continue }
+    if (v === null && SE_PUEDEN_QUITAR.has(clave)) { cambios[clave] = ''; continue }
     if (typeof v !== 'string') throw mal(regla.error)
-    const limpio = v.trim()
+    const limpio = clave === 'META_AD_ACCOUNT_ID' ? v.trim().replace(/^act_/i, '') : v.trim()
     if (!regla.ok(limpio)) throw mal(regla.error)
     cambios[clave] = limpio
   }
@@ -163,12 +163,6 @@ function ayudaMeta(e) {
   if (c === 100 || c === 803) return 'Meta no encontró ese ID de píxel, o tu llave no tiene permiso sobre él. Revisa que sea el ID del conjunto de datos y que la llave la generaste en ese mismo conjunto.'
   if (c === 200 || c === 10 || c === 283) return 'Tu llave no tiene permiso para este conjunto de datos. Genera la llave desde el mismo conjunto de datos (Configuración → API de conversiones).'
   if ([4, 17, 32, 613].includes(c)) return 'Meta pide esperar un momento. Prueba de nuevo en unos minutos.'
-  return null
-}
-
-function errorDeRed(e) {
-  if (e?.name === 'TimeoutError' || e?.name === 'AbortError') return 'Meta tardó demasiado en responder. Prueba de nuevo en un momento.'
-  if (e?.message === 'fetch failed') return 'No pude conectarme a Meta. Revisa tu conexión a internet.'
   return null
 }
 
@@ -219,11 +213,11 @@ function importar(body) {
   return { ok: true, ...r, leidos: filas.length, repetidos: validos - r.agregados }
 }
 
-function listarLeads() {
-  const lista = crm.leerLeads().map((l) => ({
+function listarLeads(ejemplo) {
+  const lista = leerLeadsDe(ejemplo).map((l) => ({
     clave: l.lead_id || l.email || l.telefono || '',
     nombre: l.nombre, email: l.email, telefono: l.telefono, anuncio: l.anuncio, respuestas: l.respuestas,
-    etapa: l.etapa || 'nuevo', valor: l.valor, nota: l.nota, fecha: l.fecha,
+    etapa: l.etapa || 'nuevo', valor: l.valor, nota: l.nota, fecha: l.fecha, cita: l.cita, noShow: l.no_show === 'sí',
   }))
   lista.sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)))
   return { ok: true, leads: lista }
@@ -233,15 +227,19 @@ async function moverLead(body) {
   const lead = typeof body.lead === 'string' ? body.lead.trim() : ''
   if (!lead) throw mal('Falta indicar a qué lead mover.')
   const nota = typeof body.nota === 'string' ? body.nota.trim().slice(0, 500) : ''
-  if (body.etapa === 'descartado') return { ok: true, ...crm.descartar(lead, nota) }
+  try {
+    if (body.etapa === 'descartado') return { ok: true, ...crm.descartar(lead, nota) }
+    if (body.etapa === 'no_show') return { ok: true, ...crm.marcarNoShow(lead, nota) }
+  } catch (e) { throw mal(e.message) }
   if (!['calificado', 'agendado', 'venta'].includes(body.etapa)) throw mal('Esa etapa no existe.')
+  const cita = body.etapa === 'agendado' && typeof body.cita === 'string' && body.cita.trim() ? body.cita.trim() : ''
   let monto
   if (body.etapa === 'venta') {
     monto = Number(String(body.monto ?? '').replace(',', '.'))
     if (!Number.isFinite(monto) || monto <= 0) throw mal('Pon el monto de la venta (un número mayor que 0).')
   }
   try {
-    return { ok: true, ...(await crm.moverEtapa(lead, body.etapa, monto, nota, { timeoutMs: 20000 })) }
+    return { ok: true, ...(await crm.moverEtapa(lead, body.etapa, monto, nota, { timeoutMs: 20000, cita })) }
   } catch (e) {
     throw mal(errorDeRed(e) || sinLlaves(e.message))
   }
@@ -252,23 +250,46 @@ let cola = Promise.resolve()
 const enSerie = (fn) => { const p = cola.then(fn); cola = p.catch(() => {}); return p }
 
 // ---------- Rutas ----------
+const flag = (url) => url.searchParams.get('ejemplo') === '1'
+const diasDe = (url) => { const d = Number(url.searchParams.get('dias') || 30); if (![7, 30, 90].includes(d)) throw mal('El rango debe ser 7, 30 o 90 días.'); return d }
+
+async function panelCompleto(url) {
+  const ejemplo = flag(url), dias = diasDe(url), ahora = ahoraDe(ejemplo)
+  const meta = await obtenerMeta(dias, ejemplo, ahora)
+  const lls = leerLlamadas(ejemplo)
+  const calculo = calcularPanel({ leads: leerLeadsDe(ejemplo), llamadas: lls.lista, meta: meta.estado === 'ok' ? meta : null, ahora, dias })
+  const { actual, anterior, ...metaInfo } = meta
+  return { ok: true, ejemplo, ...calculo, meta: { ...metaInfo, cuentaMeta: meta.cuenta || null }, erroresLlamadas: lls.errores }
+}
+
 const RUTAS = {
-  'GET /api/estado': () => estadoPanel(),
+  'GET /api/estado': (_, url) => estadoPanel(flag(url)),
   'POST /api/progreso': (b) => { const p = normalizarProgreso(b, true); guardarProgreso(p); return { ok: true, progreso: p } },
   'POST /api/credenciales': (b) => guardarCredenciales(b),
   'POST /api/modo': (b) => cambiarModo(b),
   'POST /api/probar': () => probarConexion(),
+  'POST /api/probar-ads': () => probarAds(),
   'POST /api/evento-prueba': (b) => eventoPrueba(b),
   'POST /api/importar': (b) => enSerie(() => importar(b)),
-  'GET /api/leads': () => listarLeads(),
+  'GET /api/leads': (_, url) => listarLeads(flag(url)),
   'POST /api/etapa': (b) => enSerie(() => moverLead(b)),
+  'GET /api/panel': (_, url) => panelCompleto(url),
+  'GET /api/meta': async (_, url) => {
+    const dias = diasDe(url), ejemplo = flag(url), m = await obtenerMeta(dias, ejemplo, ahoraDe(ejemplo))
+    if (m.estado === 'error') throw new ErrorHttp(400, m.error, { estado: 'error', codigo: m.codigo, ayuda: m.ayuda })
+    if (m.estado === 'sin_conectar') return { ok: true, ...m }
+    return { ok: true, estado: 'ok', fuente: m.fuente, cuenta: m.cuenta || null, dias, ...m.actual, anterior: m.anterior, cache: !!m.cache }
+  },
+  'GET /api/criterios': (_, url) => ({ ok: true, ...leerCriterios(flag(url)) }),
+  'POST /api/criterios': (b) => { guardarCriterios(b.texto); return { ok: true } },
 }
+// Con datos de ejemplo a la vista no se escribe nada.
+const ESCRIBEN = new Set(['POST /api/credenciales', 'POST /api/importar', 'POST /api/etapa', 'POST /api/criterios', 'POST /api/modo'])
 
-const ARCHIVOS = {
-  '/': ['index.html', 'text/html; charset=utf-8'],
-  '/index.html': ['index.html', 'text/html; charset=utf-8'],
-  '/pasos.mjs': ['pasos.mjs', 'text/javascript; charset=utf-8'],
-}
+const ARCHIVOS = Object.fromEntries([
+  ['/', ['index.html', 'text/html; charset=utf-8']], ['/index.html', ['index.html', 'text/html; charset=utf-8']],
+  ...['pasos', 'util', 'estado', 'widgets', 'vistas', 'config', 'app'].map((n) => [`/${n}.mjs`, [`${n}.mjs`, 'text/javascript; charset=utf-8']]),
+])
 
 // Solo páginas servidas por este mismo panel pueden llamarlo (una web cualquiera no).
 function origenPermitido(req) {
@@ -319,7 +340,8 @@ const servidor = http.createServer(async (req, res) => {
     if (ruta === '/favicon.ico') { res.writeHead(204); return res.end() }
     const archivo = req.method === 'GET' && ARCHIVOS[ruta]
     if (archivo) return responder(res, 200, readFileSync(resolve(AQUI, archivo[0]), 'utf8'), archivo[1])
-    const manejador = RUTAS[`${req.method} ${ruta}`]
+    const nombreRuta = `${req.method} ${ruta}`
+    const manejador = RUTAS[nombreRuta]
     if (!manejador) return enviarError(404, 'No existe.')
     let cuerpo = {}
     if (req.method === 'POST') {
@@ -327,8 +349,9 @@ const servidor = http.createServer(async (req, res) => {
       cuerpo = await leerCuerpo(req)
       if (!cuerpo || typeof cuerpo !== 'object' || Array.isArray(cuerpo)) throw mal('No pude leer lo que mandó la página.')
     }
+    if (cuerpo.ejemplo === true && ESCRIBEN.has(nombreRuta)) throw mal('Estás viendo datos de ejemplo: no se puede guardar nada. Cambia a «Mis datos» para trabajar con los tuyos.')
     crm.recargarEnv() // por si el .env cambió desde afuera (por ejemplo, tu Claude)
-    responder(res, 200, await manejador(cuerpo))
+    responder(res, 200, await manejador(cuerpo, new URL(req.url, 'http://localhost')))
   } catch (e) {
     if (e instanceof ErrorHttp) enviarError(e.status, e.message, e.extra)
     else enviarError(500, sinLlaves(e?.message || 'Error inesperado'))
