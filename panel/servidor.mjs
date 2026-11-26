@@ -49,6 +49,8 @@ const CAMPOS = {
   META_TEST_EVENT_CODE: { ok: (v) => /^TEST[A-Za-z0-9_-]*$/.test(v), error: 'El código de prueba empieza con TEST (por ejemplo TEST12345). Lo ves en Administrador de eventos → Probar eventos.' },
   META_AD_ACCOUNT_ID: { ok: (v) => /^\d{5,25}$/.test(v), error: 'El ID de la cuenta publicitaria son solo números, sin «act_». Lo ves en el Administrador de anuncios, arriba a la izquierda.' },
   META_ADS_TOKEN: { ok: (v) => v.length > 20 && /^[\x21-\x7E]+$/.test(v) && !/["']/.test(v), error: 'La llave de lectura parece incompleta o tiene espacios. Cópiala entera, sin comillas.' },
+  META_FORM_ID: { ok: (v) => /^\d{5,25}$/.test(v), error: 'El ID del formulario son solo números. Lo ves en Meta Business Suite → Formularios instantáneos, en la columna ID.' },
+  META_PAGE_TOKEN: { ok: (v) => v.length > 20 && /^[\x21-\x7E]+$/.test(v) && !/["']/.test(v), error: 'La llave de leads parece incompleta o tiene espacios. Cópiala entera, sin comillas.' },
 }
 // Estos tres se pueden borrar (null): el código de prueba, la cuenta de anuncios y la llave de lectura (que es opcional).
 const SE_PUEDEN_QUITAR = new Set(['META_TEST_EVENT_CODE', 'META_AD_ACCOUNT_ID', 'META_ADS_TOKEN'])
@@ -96,6 +98,8 @@ async function probarConexion() {
   } catch (e) {
     throw mal(errorDeRed(e) || sinLlaves(e.message))
   }
+  // La llave que entrega el Administrador de eventos manda eventos pero no puede leer el píxel: no es un error.
+  if (j.error?.code === 100 && /missing permission/i.test(j.error.message || '')) return { ok: true, soloEnvio: true }
   if (!r.ok || j.error) throw mal(sinLlaves(j.error?.message || `Meta respondió ${r.status}`), { codigo: j.error?.code ?? null, ayuda: ayudaMeta(j.error) })
   return { ok: true, nombre: j.name || '', ultimoEvento: j.last_fired_time || null }
 }
@@ -133,6 +137,17 @@ function importar(body) {
   return { ok: true, ...r, leidos: filas.length, repetidos: validos - r.agregados }
 }
 
+async function traer() {
+  if (!crm.env('META_FORM_ID') || !crm.env('META_PAGE_TOKEN')) throw mal('Primero guarda el ID del formulario y la llave de leads.')
+  try {
+    return { ok: true, ...(await crm.traerDeMeta()) }
+  } catch (e) {
+    const permiso = /permission|leads_retrieval|lead access|\(#(10|100|190|200)\)/i.test(e.message || '')
+    const ayuda = permiso ? 'La llave no puede leer los leads de ese formulario. Revisa que tenga control total de tu página y los permisos leads_retrieval y pages_manage_ads (más pages_show_list, pages_read_engagement, pages_manage_metadata y ads_management) (revisa también Acceso a clientes potenciales en la configuración del negocio).' : null
+    throw mal(errorDeRed(e) || sinLlaves(e.message), ayuda ? { ayuda } : {})
+  }
+}
+
 // Los cambios a la planilla van de a uno: dos clics seguidos no se pisan.
 let cola = Promise.resolve()
 const enSerie = (fn) => { const p = cola.then(fn); cola = p.catch(() => {}); return p }
@@ -151,15 +166,17 @@ const RUTAS = {
   'POST /api/probar-ads': () => probarAds(),
   'POST /api/evento-prueba': (b) => eventoPrueba(b),
   'POST /api/importar': (b) => enSerie(() => importar(b)),
+  'POST /api/traer': () => enSerie(() => traer()),
   'GET /api/leads': (_, url) => listarLeads(flag(url)),
   'POST /api/etapa': (b) => enSerie(() => moverLead(b)),
   'GET /api/panel': (_, url) => panelCompleto(diasDe(url), flag(url)),
   'GET /api/meta': (_, url) => metricasMeta(diasDe(url), flag(url)),
+  'GET /api/guiones': () => { const f = resolve(RAIZ, 'negocio/anuncios/guiones-para-grabar.md'); return { ok: true, texto: existsSync(f) ? readFileSync(f, 'utf8') : null } },
   'GET /api/criterios': (_, url) => ({ ok: true, ...leerCriterios(flag(url)) }),
   'POST /api/criterios': (b) => { guardarCriterios(b.texto); return { ok: true } },
 }
 // Con datos de ejemplo a la vista no se escribe nada.
-const ESCRIBEN = new Set(['POST /api/credenciales', 'POST /api/importar', 'POST /api/etapa', 'POST /api/criterios', 'POST /api/modo'])
+const ESCRIBEN = new Set(['POST /api/credenciales', 'POST /api/importar', 'POST /api/traer', 'POST /api/etapa', 'POST /api/criterios', 'POST /api/modo'])
 
 const ARCHIVOS = Object.fromEntries([
   ['/', ['index.html', 'text/html; charset=utf-8']], ['/index.html', ['index.html', 'text/html; charset=utf-8']],

@@ -4,9 +4,10 @@ import { h, pill, api, $, iconoCheck, ESTATICO, MSG_DEMO } from './util.mjs'
 import { S, IDS, firma, progresoLimpio, aplicarEstado, hooks, q } from './estado.mjs'
 import { ACCIONES, recargarTodo } from './widgets.mjs'
 ACCIONES['elegir-embudo'] = accionElegirEmbudo
+ACCIONES['guiones'] = accionGuiones
 import { barraKpis, vistaHoy, vistaMarketing, vistaEmbudo, vistaLlamadas, hayEditorAbierto } from './vistas.mjs'
 import { vistaConfig } from './config.mjs'
-import { bloqueEmbudos, bloqueTabla, bloqueRecomendacion, accionElegirEmbudo, franjaEmbudo, botonesAgente } from './bloques.mjs'
+import { bloqueEmbudos, bloqueTabla, bloqueRecomendacion, accionElegirEmbudo, accionGuiones, franjaEmbudo, botonesAgente } from './bloques.mjs'
 
 const PESTANAS = [['hoy', 'Hoy'], ['marketing', 'Marketing'], ['embudo', 'Embudo'], ['llamadas', 'Llamadas'], ['config', 'Configuración'], ['impl', 'Implementación']]
 const CON_DATOS = ['hoy', 'marketing', 'embudo', 'llamadas']

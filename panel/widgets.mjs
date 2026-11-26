@@ -28,6 +28,11 @@ export function wProbar() {
     boton.disabled = true; boton.textContent = 'Probando…'; out.replaceChildren()
     const j = await api('/api/probar', {})
     boton.disabled = false; boton.textContent = 'Probar conexión'
+    if (j.ok && j.soloEnvio) {
+      out.replaceChildren(h('div', { class: 'resultado ok' }, h('strong', null, 'Tu llave es válida y puede mandar eventos'),
+        h('div', { class: 'pequeno' }, 'Es una llave solo para enviar: no deja leer el nombre del píxel, y es lo normal. La prueba de verdad es la de abajo.')))
+      return
+    }
     if (j.ok) {
       const cuando = j.ultimoEvento ? new Date(j.ultimoEvento).toLocaleString('es-CL', { dateStyle: 'medium', timeStyle: 'short' }) : null
       out.replaceChildren(h('div', { class: 'resultado ok' }, h('strong', null, `Conectado: tu píxel se llama «${j.nombre || 'sin nombre'}»`),
@@ -71,6 +76,11 @@ export const CAMPOS_EVENTOS = [
 export const CAMPOS_LECTURA = [
   { k: 'META_AD_ACCOUNT_ID', etiqueta: 'ID de la cuenta publicitaria', tipo: 'text', ayuda: 'Solo números, sin «act_». Lo ves en el Administrador de anuncios, arriba a la izquierda.', ph: 'Por ejemplo 1234567890', modo: 'numeric' },
   { k: 'META_ADS_TOKEN', etiqueta: 'Llave de lectura (opcional)', tipo: 'password', ayuda: 'Necesita el permiso ads_read; puede ser la misma llave del usuario del sistema. Si la dejas vacía se usa la llave de eventos.', ph: 'Pega aquí tu llave', quitable: 'Quitar' },
+]
+
+export const CAMPOS_FORMULARIO = [
+  { k: 'META_FORM_ID', etiqueta: 'ID del formulario', tipo: 'text', ayuda: 'Meta Business Suite → Todas las herramientas → Formularios instantáneos: el número de la columna ID.', ph: 'Por ejemplo 1234567890123456', modo: 'numeric' },
+  { k: 'META_PAGE_TOKEN', etiqueta: 'Llave de leads', tipo: 'password', ayuda: 'La llave del usuario del sistema, con control total de tu página y los permisos leads_retrieval y pages_manage_ads (más pages_show_list, pages_read_engagement, pages_manage_metadata y ads_management). Distinta de la llave de eventos.', ph: 'Pega aquí tu llave' },
 ]
 
 export function wCredenciales(campos = CAMPOS_EVENTOS, { aviso = true } = {}) {
@@ -172,6 +182,25 @@ export async function recargarTodo() { const [e] = await Promise.all([api(`/api/
 function wLeads() {
   const zonaModo = wModo()
   const zonaSubida = h('div', { class: 'card apilado' })
+  const msgTraer = h('div', { role: 'status', 'aria-live': 'polite' })
+  const botonTraer = h('button', { type: 'button', class: 'btn primario', onclick: () => traer() }, 'Traer leads nuevos de Meta')
+  const zonaTraer = h('div', { class: 'apilado' },
+    h('h3', null, 'Conecta tu formulario'),
+    h('p', { class: 'nota' }, 'Con esto el panel lee los leads directo de tu formulario: tocas el botón (o abres este paso) y llegan los nuevos, sin descargar nada.'),
+    wCredenciales(CAMPOS_FORMULARIO, { aviso: false }),
+    h('div', { class: 'fila' }, botonTraer), msgTraer)
+  const listoTraer = () => S.estado.env.META_FORM_ID === 'configurado' && S.estado.env.META_PAGE_TOKEN === 'configurado'
+  async function traer(silencioso = false) {
+    if (S.ejemplo) return msgTraer.replaceChildren(avisoEjemplo())
+    if (!listoTraer()) return silencioso ? null : msgTraer.replaceChildren(h('div', { class: 'resultado alerta' }, 'Primero guarda el ID del formulario y la llave de leads.'))
+    botonTraer.disabled = true; msgTraer.replaceChildren(h('div', { class: 'resultado' }, 'Buscando leads nuevos en Meta…'))
+    const j = await api('/api/traer', {})
+    botonTraer.disabled = false
+    if (j.ok) {
+      msgTraer.replaceChildren(h('div', { class: `resultado ${j.agregados ? 'ok' : ''}`.trim() }, j.agregados ? `Llegaron ${j.agregados} ${j.agregados === 1 ? 'lead nuevo' : 'leads nuevos'}. Ahora tienes ${j.total} en tu planilla.` : `No hay leads nuevos. Tienes ${j.total} en tu planilla.`))
+      if (j.agregados) { await recargarTodo(); refrescar(); pintarTabla() }
+    } else msgTraer.replaceChildren(h('div', { class: 'resultado error' }, h('strong', null, j.ayuda || 'No se pudieron traer los leads'), h('div', { class: 'pequeno' }, detalle(j))))
+  }
   const zonaAviso = h('div', { role: 'status', 'aria-live': 'polite' })
   const zonaTabla = h('div', { class: 'card apilado' })
 
@@ -210,6 +239,14 @@ function wLeads() {
     await recargarTodo(); refrescar(); pintarAviso(); pintarTabla()
   }
 
+  // Meta exporta las opciones con guiones bajos («sí,_soy_graduado_»): se muestran como texto normal.
+  const texto = (t) => { const s = t.replace(/_+/g, ' ').replace(/\s+/g, ' ').replace(/\s+([,?:])/g, '$1').trim(); const i = s.startsWith('¿') ? 1 : 0; return s.slice(0, i) + s.charAt(i).toUpperCase() + s.slice(i + 1) }
+  const respuesta = (r) => {
+    const corte = r.lastIndexOf(': ')
+    if (corte < 0) return h('div', null, texto(r))
+    return h('div', null, h('span', null, texto(r.slice(0, corte).replace(/:+$/, ''))), ' ', h('strong', { class: 'valor' }, texto(r.slice(corte + 2))))
+  }
+
   const pintarTabla = () => {
     const leads = S.leads
     if (!leads) return zonaTabla.replaceChildren(h('p', { class: 'nota' }, 'Cargando tus leads…'))
@@ -218,9 +255,9 @@ function wLeads() {
     const filas = []
     for (const l of visibles) {
       filas.push(h('tr', null,
-        h('td', { 'data-label': 'Lead' }, h('strong', null, l.nombre || '(sin nombre)'), h('div', { class: 'contacto' }, [l.email, l.telefono].filter(Boolean).join(' · '))),
+        h('td', { 'data-label': 'Lead' }, h('strong', null, l.nombre || '(sin nombre)'), [l.email, l.telefono].filter(Boolean).map((c) => h('div', { class: 'contacto' }, c))),
         h('td', { 'data-label': 'Anuncio' }, l.anuncio || '—'),
-        h('td', { 'data-label': 'Respuestas' }, h('div', { class: 'resp' }, (l.respuestas ? l.respuestas.split(' | ') : ['—']).map((r) => h('div', null, r)))),
+        h('td', { 'data-label': 'Respuestas' }, h('div', { class: 'resp' }, (l.respuestas ? l.respuestas.split(' | ') : ['—']).map(respuesta))),
         h('td', { 'data-label': 'Etapa' }, pill(ETIQUETA[l.etapa] || l.etapa, l.etapa === 'venta' ? 'ok' : l.etapa === 'descartado' ? 'baja' : ['calificado', 'agendado'].includes(l.etapa) ? 'vivo' : ''),
           l.noShow ? h('div', null, pill('No asistió', 'alerta')) : null,
           l.cita ? h('div', { class: 'contacto' }, `Cita ${l.cita}`) : null,
@@ -267,8 +304,9 @@ function wLeads() {
 
   S.vivos.push(() => { if (!S.editando) pintarTabla(); pintarSubida() })
   pintarSubida(); pintarAviso(); pintarTabla()
+  traer(true)
   cargarLeads().then(pintarTabla)
-  return h('div', { class: 'apilado' }, zonaModo, zonaSubida, zonaAviso, zonaTabla)
+  return h('div', { class: 'apilado' }, zonaModo, zonaTraer, h('p', { class: 'nota' }, 'O, si prefieres, sube la descarga de Meta a mano:'), zonaSubida, zonaAviso, zonaTabla)
 }
 
 function wResumen() {

@@ -75,3 +75,27 @@ export function botonesAgente(pasoId, indiceBloque, estado) {
     return boton
   })
 }
+
+// Paso 7: los guiones que tu Claude guarda en negocio/anuncios/guiones-para-grabar.md, en letra grande para leerlos al grabar.
+export function accionGuiones() {
+  const zona = h('div', { class: 'card guiones' }, h('p', { class: 'nota' }, 'Cargando tus guiones…'))
+  api('/api/guiones').then((r) => {
+    if (!r.ok || !r.texto) return zona.replaceChildren(h('h3', null, 'Tus guiones para grabar'), h('p', { class: 'nota' }, 'Todavía no hay guiones. Pídele a tu Claude que los guarde en negocio/anuncios/guiones-para-grabar.md: solo lo que dices, con Gancho, Problema, Prueba y Llamado.'))
+    zona.replaceChildren(h('h3', null, 'Tus guiones para grabar'), ...guionesDe(r.texto))
+  })
+  return zona
+}
+
+function guionesDe(md) {
+  const out = []
+  let actual = null
+  for (const linea of md.split('\n')) {
+    const t = linea.trim()
+    if (!t || t.startsWith('# ') || t.startsWith('>')) continue
+    if (t.startsWith('## ')) { actual = h('section', { class: 'guion' }, h('h4', null, t.slice(3))); out.push(actual); continue }
+    if (!actual) { actual = h('section', { class: 'guion' }); out.push(actual) }
+    const etiqueta = t.match(/^\*\*(.+?)\*\*:?$/)
+    actual.append(etiqueta ? h('div', { class: 'eti' }, etiqueta[1]) : h('p', null, t.replace(/\*\*/g, '')))
+  }
+  return out
+}
