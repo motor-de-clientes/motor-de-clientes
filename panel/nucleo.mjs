@@ -101,6 +101,7 @@ export function estadoEnv() {
   return {
     META_PIXEL_ID: marca('META_PIXEL_ID'), META_CAPI_TOKEN: marca('META_CAPI_TOKEN'), META_TEST_EVENT_CODE: marca('META_TEST_EVENT_CODE'),
     META_AD_ACCOUNT_ID: marca('META_AD_ACCOUNT_ID'), META_ADS_TOKEN: marca('META_ADS_TOKEN'), CAPI_LIVE: crm.enVivo(),
+    META_FORM_ID: marca('META_FORM_ID'), META_PAGE_TOKEN: marca('META_PAGE_TOKEN'),
   }
 }
 

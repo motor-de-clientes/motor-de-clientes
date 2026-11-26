@@ -88,19 +88,24 @@ const limpiarId = (v) => String(v || '').replace(/^l:/, '').trim()
 export const normEmail = (v) => String(v || '').trim().toLowerCase()
 export const normTel = (v) => String(v || '').replace(/\D/g, '')
 
+// Meta nombra los campos según el idioma del formulario (full_name o nombre_completo).
+const NOMBRE = ['full_name', 'nombre', 'nombre_completo']
+const CORREO = ['email', 'correo', 'correo_electrónico', 'correo_electronico']
+const TELEFONO = ['phone_number', 'telefono', 'teléfono', 'número_de_teléfono', 'numero_de_telefono']
+
 export function desdeMeta(r) {
   const buscar = (...claves) => {
     for (const k of Object.keys(r)) if (claves.some((c) => k.toLowerCase() === c)) return r[k]
     return ''
   }
-  const fijas = new Set(['id', 'created_time', 'ad_id', 'ad_name', 'adset_id', 'adset_name', 'campaign_id', 'campaign_name', 'form_id', 'form_name', 'is_organic', 'platform', 'full_name', 'email', 'phone_number', 'lead_status'])
+  const fijas = new Set(['id', 'created_time', 'ad_id', 'ad_name', 'adset_id', 'adset_name', 'campaign_id', 'campaign_name', 'form_id', 'form_name', 'is_organic', 'platform', 'full_name', 'email', 'phone_number', 'lead_status', ...NOMBRE, ...CORREO, ...TELEFONO])
   const respuestas = Object.entries(r).filter(([k, v]) => !fijas.has(k.toLowerCase()) && v).map(([k, v]) => `${k.replace(/_/g, ' ')}: ${v}`).join(' | ')
   return {
     lead_id: limpiarId(buscar('id', 'lead_id')),
     fecha: buscar('created_time', 'fecha'),
-    nombre: buscar('full_name', 'nombre'),
-    email: normEmail(buscar('email', 'correo')),
-    telefono: normTel(buscar('phone_number', 'telefono')),
+    nombre: buscar(...NOMBRE),
+    email: normEmail(buscar(...CORREO)),
+    telefono: normTel(buscar(...TELEFONO)),
     origen: 'formulario-meta',
     anuncio: buscar('ad_name') || buscar('ad_id'),
     campana: buscar('campaign_name') || buscar('campaign_id'),
@@ -200,10 +205,21 @@ export async function traerDeMeta() {
   const form = env('META_FORM_ID'), token = env('META_PAGE_TOKEN')
   if (!form || !token) throw new Error('Para traer leads por API necesitas META_FORM_ID y META_PAGE_TOKEN (token de la página con permiso leads_retrieval). Alternativa: descarga el CSV desde Meta y usa `importar`.')
   const nuevos = []
-  let url = `https://graph.facebook.com/${version()}/${form}/leads?fields=id,created_time,ad_name,campaign_name,field_data&limit=100&access_token=${encodeURIComponent(token)}`
+  const base = `https://graph.facebook.com/${version()}`
+  const pedir = async (u) => { const r = await fetch(u, { signal: AbortSignal.timeout(20000) }); return { r, json: await r.json() } }
+  let url = `${base}/${form}/leads?fields=id,created_time,ad_name,campaign_name,field_data&limit=100&access_token=${encodeURIComponent(token)}`
+  // Si la llave es de usuario (no de la página), Meta pide la de la página: la buscamos entre las páginas de esa llave.
+  let prueba = await pedir(url)
+  if (!prueba.r.ok) {
+    const { json: cuentas } = await pedir(`${base}/me/accounts?fields=access_token&limit=100&access_token=${encodeURIComponent(token)}`)
+    for (const p of cuentas.data || []) {
+      const u = `${base}/${form}/leads?fields=id,created_time,ad_name,campaign_name,field_data&limit=100&access_token=${encodeURIComponent(p.access_token)}`
+      const intento = await pedir(u)
+      if (intento.r.ok) { url = u; prueba = intento; break }
+    }
+  }
   for (let pagina = 0; url && pagina < 20; pagina++) {
-    const r = await fetch(url)
-    const json = await r.json()
+    const { r, json } = pagina === 0 ? prueba : await pedir(url)
     if (!r.ok) throw new Error(`Meta respondió ${r.status}: ${json?.error?.message}`)
     for (const l of json.data || []) {
       const campos = Object.fromEntries((l.field_data || []).map((f) => [f.name, (f.values || []).join(', ')]))
