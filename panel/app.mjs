@@ -194,6 +194,7 @@ function pintarPaso() {
 
 function dibujarBloque(b, paso, base, indice) {
   switch (b.tipo) {
+    case 'video': return bloqueVideo(b)
     case 'texto': return h('p', { class: 'texto-bloque' }, b.texto)
     case 'flujo': return h('ol', { class: 'flujo', 'aria-label': 'Secuencia' }, b.pasos.map((t) => h('li', null, h('span', { class: 'ficha' }, t))))
     case 'tarjetas': return h('div', { class: 'tarjetas' }, b.items.map((c) => h('div', { class: 'card' }, h('div', { class: 'k' }, c.k), h('div', { class: 't' }, c.t), h('p', { class: 'p' }, c.p))))
@@ -207,6 +208,17 @@ function dibujarBloque(b, paso, base, indice) {
     case 'accion': return ACCIONES[b.accion] ? ACCIONES[b.accion]() : h('p', { class: 'nota' }, `(Esta pantalla no está disponible: ${b.accion})`)
     default: return h('p', { class: 'nota' }, '')
   }
+}
+
+// Clase en video de Loom arriba del paso; si la clase cubre varios pasos, parte en el minuto de este.
+function bloqueVideo(b) {
+  return h('div', { class: 'videos' }, b.clases.map((c) => {
+    const t = c.desde ? `?t=${c.desde}` : ''
+    const minuto = c.desde ? ` · desde el minuto ${Math.floor(c.desde / 60)}:${String(c.desde % 60).padStart(2, '0')}` : ''
+    return h('figure', { class: 'video-clase' },
+      h('div', { class: 'marco-video' }, h('iframe', { src: `https://www.loom.com/embed/${c.loom}${t}`, title: c.titulo, loading: 'lazy', allow: 'fullscreen', allowfullscreen: 'true' })),
+      h('figcaption', null, h('strong', null, c.titulo), minuto, ' · ', h('a', { href: `https://www.loom.com/share/${c.loom}${t}`, target: '_blank', rel: 'noopener' }, 'Abrir en Loom')))
+  }))
 }
 
 function bloqueCopiable(b, etiqueta, extra, agente) {

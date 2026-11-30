@@ -219,7 +219,7 @@ function responder(res, status, cuerpo, tipo = 'application/json; charset=utf-8'
     'cache-control': 'no-store',
     'x-content-type-options': 'nosniff',
     'referrer-policy': 'no-referrer',
-    'content-security-policy': "default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; script-src 'self' 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    'content-security-policy': "default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; script-src 'self' 'unsafe-inline'; connect-src 'self'; frame-src https://www.loom.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
   })
   res.end(typeof cuerpo === 'string' ? cuerpo : JSON.stringify(cuerpo))
 }

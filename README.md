@@ -13,6 +13,19 @@ adaptado para que lo corras tú solo.
 4. Una campaña armada y revisada por un auditor antes de encenderla.
 5. Una rutina semanal: Claude lee tu cuenta, cruza con tus ventas y te dice qué escalar, qué cambiar y qué apagar.
 
+## Clases en video
+
+Cada paso del panel (pestaña Implementación) muestra arriba su clase de Loom; si una clase cubre varios pasos, el video parte en el minuto de ese paso.
+
+| Clase | Duración | Paso del panel |
+|---|---|---|
+| [1 · Qué es el Motor de Clientes](https://www.loom.com/share/55a7707ea0024024bb56c9e2e4025692) | 6 min | 1 · Cómo funciona |
+| [2 · Cómo controlar Meta Ads con IA](https://www.loom.com/share/04fd7d41af4042f0a658ddbfb746d0ef) | 8 min | 1 · Cómo funciona |
+| [3 · Implementación Meta y Claude](https://www.loom.com/share/545738fa108645dfaec96b54ba110ca9) | 43 min | 2 · Embudo (min 12:20) · 3 · Conecta tu Claude con Meta (min 23:40) · 4 · Tu negocio (min 40:20) |
+| [4 · Formularios y optimizar Meta](https://www.loom.com/share/702c3296ad7741ecac83e83554bfc1e1) | 38 min | 4 · Tu negocio · 5 · Teoría (min 4:30) · 6 · Conecta Meta con tus ventas (min 14:50) |
+| [5 · 3 a 5 anuncios ganadores](https://www.loom.com/share/a5e1c06c89334e61904300bd928e7172) | 12 min | 7 · Tus anuncios |
+| [7 · Conectar el formulario de Meta y recibir leads](https://www.loom.com/share/b38201455f6643c6936ccec220163d77) | 14 min | 9 · Tus leads |
+
 ## Requisitos
 - Claude Code instalado y el conector de Meta conectado a tu cuenta publicitaria.
 - Una página de Facebook, una cuenta publicitaria con medio de pago y un píxel (conjunto de datos) creado.

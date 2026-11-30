@@ -67,6 +67,11 @@ button, input { font: inherit; color: inherit; }
 .bloques { display: grid; gap: 22px; }
 .apilado { display: grid; gap: 16px; }
 .texto-bloque { font-size: 18px; max-width: 70ch; }
+.videos { display: grid; gap: 16px; }
+.video-clase { margin: 0; }
+.marco-video { position: relative; aspect-ratio: 16 / 9; max-width: 820px; border-radius: 12px; overflow: hidden; border: 1px solid var(--line, #E2E6EC); background: #000; }
+.marco-video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.video-clase figcaption { margin-top: 8px; font-size: 15px; }
 
 .card { background: var(--blanco); border: 1px solid var(--borde); border-radius: 16px; padding: 22px; }
 .card h3 { font-size: 20px; font-weight: 800; }

@@ -1,5 +1,5 @@
 // Contenido del panel: un paso por pantalla. La interfaz solo dibuja estos bloques; el texto se cambia aquí.
-// Tipos de bloque: texto · tarjetas · prompt (con botón copiar) · checklist · comandos · accion (pantallas con lógica).
+// Tipos de bloque: video (clases de Loom; desde = segundo donde parte este paso) · texto · tarjetas · prompt (con botón copiar) · checklist · comandos · accion (pantallas con lógica).
 // Acciones: estado-negocio · credenciales · probar-conexion · evento-prueba · leads · resumen
 
 export const PASOS = [
@@ -8,6 +8,7 @@ export const PASOS = [
     titulo: 'Cómo funciona',
     resumen: 'El sistema completo en un minuto.',
     bloques: [
+      { tipo: 'video', clases: [{ titulo: 'Clase 1 · Qué es el Motor de Clientes', loom: '55a7707ea0024024bb56c9e2e4025692', desde: 0 }, { titulo: 'Clase 2 · Cómo controlar Meta Ads con IA', loom: '04fd7d41af4042f0a658ddbfb746d0ef', desde: 0 }] },
       { tipo: 'texto', texto: 'Tu anuncio lleva a un formulario con 2 o 3 preguntas filtro. Tú hablas con los que sirven. Cada vez que alguien califica, agenda o compra, se lo cuentas a tu Claude, y Claude se lo avisa a Meta. Con eso Meta deja de traerte gente que solo llena formularios y empieza a traerte gente parecida a tus compradores.' },
       { tipo: 'flujo', pasos: ['Anuncio', 'Formulario con filtro', 'Tú llamas', 'Le cuentas a Claude', 'Meta aprende'] },
       { tipo: 'texto', texto: 'Este panel y tu Claude trabajan sobre la misma carpeta. Lo que marques aquí, tu Claude lo ve, y lo que haga tu Claude aparece aquí. Avanza en orden: cada paso deja algo listo para el siguiente.' },
@@ -19,6 +20,7 @@ export const PASOS = [
     titulo: 'Elige tu embudo',
     resumen: 'Tres caminos del anuncio a la venta. Elige uno y no lo cambies en 3 semanas.',
     bloques: [
+      { tipo: 'video', clases: [{ titulo: 'Clase 3 · Elige tu embudo', loom: '545738fa108645dfaec96b54ba110ca9', desde: 740 }] },
       { tipo: 'embudos', items: [
         { id: 'A', nombre: 'Formulario de Meta', pasos: ['Anuncio', 'Formulario con filtro', 'Tú llamas', 'Llamada', 'Venta'],
           cuando: 'No tienes web o quieres partir esta semana. Ticket medio o alto, donde una llamada cierra.',
@@ -49,6 +51,7 @@ export const PASOS = [
     titulo: 'Conecta tu Claude con Meta',
     resumen: 'Para que tu Claude lea tus campañas y pueda armarlas en pausa.',
     bloques: [
+      { tipo: 'video', clases: [{ titulo: 'Clase 3 · Conecta tu Claude con Meta', loom: '545738fa108645dfaec96b54ba110ca9', desde: 1420 }] },
       { tipo: 'tarjetas', items: [
         { k: 'Opción fácil · Claude', t: 'Conector oficial de Meta', p: 'En claude.ai entra a Configuración → Conectores → Meta → Conectar, y autoriza tu cuenta publicitaria. Claude Code usa los mismos conectores de tu cuenta, así que aparece solo.' },
         { k: 'Claude Code o Codex con tu app', t: 'Servidor oficial de Meta', p: 'Necesitas una app en developers.facebook.com con el caso de uso «Create & manage ads with ads MCP server». La dirección del servidor es https://mcp.facebook.com/ads. Meta lista Codex como compatible.' },
@@ -67,6 +70,7 @@ export const PASOS = [
     titulo: 'Tu negocio y tu oferta',
     resumen: 'Lo que Claude tiene que saber antes de escribir un solo anuncio.',
     bloques: [
+      { tipo: 'video', clases: [{ titulo: 'Clase 3 · Tu negocio y tu oferta', loom: '545738fa108645dfaec96b54ba110ca9', desde: 2420 }, { titulo: 'Clase 4 · Termina tu perfil y tu oferta', loom: '702c3296ad7741ecac83e83554bfc1e1', desde: 0 }] },
       { tipo: 'texto', texto: 'El anuncio no vende tu agencia: vende una conversación con alguien que tiene el problema y puede pagar. Si no sabes qué es un buen cliente para ti, nadie puede decirte si un anuncio funciona.' },
       { tipo: 'accion', accion: 'estado-negocio' },
       { tipo: 'prompt', titulo: 'Entrevista con tu Claude', texto: 'Lee CLAUDE.md. Hazme la entrevista de la etapa 0, UNA pregunta a la vez, y llena negocio/PERFIL.md y negocio/OFERTA.md. Si una respuesta mía es vaga («empresas», «pymes»), insiste hasta que sea concreta. Termina con 3 preguntas filtro para el formulario, marcando la respuesta que descalifica.' },
@@ -78,6 +82,7 @@ export const PASOS = [
     titulo: 'Lo mínimo de teoría',
     resumen: 'Seis ideas de base y seis para leer y escalar tu cuenta. El resto lo hace Claude.',
     bloques: [
+      { tipo: 'video', clases: [{ titulo: 'Clase 4 · Lo mínimo de teoría', loom: '702c3296ad7741ecac83e83554bfc1e1', desde: 270 }] },
       { tipo: 'tarjetas', items: [
         { k: 'Diversidad creativa', t: 'Varios anuncios realmente distintos', p: 'Meta reparte cada anuncio a gente distinta según lo que muestra y dice. Cinco anuncios casi iguales le llegan a la misma gente. Haz de 3 a 5 con ángulos, ganchos y formatos distintos: un dolor por anuncio.' },
         { k: 'ABO', t: 'Presupuesto por conjunto de anuncios', p: 'Tú decides cuánto gasta cada conjunto. Sirve para probar: el conjunto de videos y el de imágenes reciben su parte aunque uno aprenda más lento. Recomendado para partir.' },
@@ -103,6 +108,7 @@ export const PASOS = [
     titulo: 'Conecta Meta con tus ventas',
     resumen: 'Tus llaves, una prueba y Meta recibiendo tus avisos.',
     bloques: [
+      { tipo: 'video', clases: [{ titulo: 'Clase 4 · Conecta Meta con tus ventas', loom: '702c3296ad7741ecac83e83554bfc1e1', desde: 890 }] },
       { tipo: 'texto', texto: 'Necesitas dos datos de Meta. ID del píxel: Administrador de eventos → tu conjunto de datos → Configuración. Llave (token): en esa misma pantalla, API de conversiones → Generar token de acceso. Se guardan solo en tu computador, en el archivo .env, que nunca se sube a GitHub.' },
       { tipo: 'accion', accion: 'credenciales' },
       { tipo: 'accion', accion: 'probar-conexion' },
@@ -119,6 +125,7 @@ export const PASOS = [
     titulo: 'Tus anuncios',
     resumen: 'De 3 a 5 anuncios, un ángulo cada uno.',
     bloques: [
+      { tipo: 'video', clases: [{ titulo: 'Clase 5 · Cómo crear 3 a 5 anuncios ganadores', loom: 'a5e1c06c89334e61904300bd928e7172', desde: 0 }] },
       { tipo: 'flujo', pasos: ['Gancho 0-3 s', 'Problema', 'Demo o prueba', 'Un solo llamado'] },
       { tipo: 'flujo', pasos: ['Imagen: frase que filtra', 'Para quién es', 'Prueba o cifra', 'Un solo llamado'] },
       { tipo: 'prompt', titulo: 'Que Claude te proponga y te escriba', texto: 'Con negocio/PERFIL.md y negocio/OFERTA.md, propón 5 ángulos distintos (un dolor por anuncio) en una tabla: ángulo, primera frase y por qué atrae al cliente correcto. Para los 3 mejores escribe: 1) guion de video vertical de 30 a 45 segundos para grabarme yo (gancho que filtra en los primeros 3 segundos, problema, prueba, un solo llamado); 2) una imagen 4:5 con una frase grande que diga para quién es y un subtítulo corto; 3) 2 textos principales y 2 titulares para usarlos como anuncio flexible. Guárdalos en negocio/anuncios/ y pásalos por el agente auditor-meta. Al final junta los 3 guiones de video en negocio/anuncios/guiones-para-grabar.md, solo con lo que digo (## Guion N · nombre, y **Gancho**, **Problema**, **Prueba**, **Llamado**), sin tiempos ni indicaciones visuales, para leerlos en el panel.' },
@@ -142,6 +149,7 @@ export const PASOS = [
     titulo: 'Tus leads',
     resumen: 'Tu CRM: trae los leads de tu formulario y mueve a cada persona de etapa.',
     bloques: [
+      { tipo: 'video', clases: [{ titulo: 'Clase 7 · Conecta tu formulario de Meta y recibe tus leads', loom: 'b38201455f6643c6936ccec220163d77', desde: 0 }] },
       { tipo: 'texto', texto: 'Conecta tu formulario una vez y trae los leads nuevos con un botón (o súbelos a mano desde la descarga de Meta). Cada vez que alguien califica, agenda o compra, muévelo: Meta recibe el aviso. Si prefieres, díselo a tu Claude («Rodrigo agendó para el jueves») y lo hace él.' },
       { tipo: 'prompt', titulo: 'Conecta tu formulario con tu Claude (una sola vez)', texto: 'Guíame para conectar mi formulario de Meta al paso 9 del panel. UN paso a la vez y espera que te confirme antes de seguir. 1) Si no tengo una app en developers.facebook.com conectada a mi portafolio comercial, ayúdame a crearla (no hay que publicarla). 2) Copiar el ID de mi formulario: Meta Business Suite → Todas las herramientas → Formularios instantáneos, columna ID. 3) Crear la llave: Business Suite → Configuración → Usuarios → Usuarios del sistema → Agregar, nombre «Motor de clientes», rol normal; en «Asignar activos» darle control total sobre mi app (si falta, Meta dice «No hay permisos disponibles») y sobre mi página de Facebook; recién ahí «Generar token» con mi app, 6 permisos: leads_retrieval, pages_manage_ads, pages_show_list, pages_read_engagement, pages_manage_metadata y ads_management, y que no venza. 4) Si en Configuración → Integraciones → Acceso a clientes potenciales tengo una lista personalizada, agregar ese usuario del sistema. NUNCA me pidas que te pegue la llave en el chat: la pego yo en el panel («ID del formulario» y «Llave de leads»). Cuando te avise, corre `node scripts/crm.mjs traer` y dime cuántos leads llegaron; si falla, dime en simple qué permiso o paso faltó.' },
       { tipo: 'accion', accion: 'leads' },
