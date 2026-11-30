@@ -67,6 +67,19 @@ button, input { font: inherit; color: inherit; }
 .bloques { display: grid; gap: 22px; }
 .apilado { display: grid; gap: 16px; }
 .texto-bloque { font-size: 18px; max-width: 70ch; }
+.marco-video { position: relative; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; border: 1px solid var(--borde); background: #000; }
+.marco-video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.layout-clases { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; align-items: start; }
+@media (max-width: 900px) { .layout-clases { grid-template-columns: 1fr; } }
+.lista-clases { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.lista-clases > li { border: 1px solid var(--borde); border-radius: 10px; padding: 10px 12px; }
+.lista-clases > li[aria-current] { border-color: var(--naranja); }
+.lista-clases .pendiente { opacity: .7; }
+.enlace-clase { all: unset; cursor: pointer; font-weight: 600; }
+.enlace-clase:focus-visible { outline: 2px solid var(--naranja); outline-offset: 2px; }
+.capitulos { list-style: none; margin: 6px 0 0; padding: 0; font-size: 14px; }
+.capitulos .btn.enlace { padding: 2px 0; font-size: 14px; text-align: left; }
+.enlace-paso-clase { margin: 6px 0 0; }
 
 .card { background: var(--blanco); border: 1px solid var(--borde); border-radius: 16px; padding: 22px; }
 .card h3 { font-size: 20px; font-weight: 800; }

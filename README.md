@@ -13,6 +13,21 @@ adaptado para que lo corras tú solo.
 4. Una campaña armada y revisada por un auditor antes de encenderla.
 5. Una rutina semanal: Claude lee tu cuenta, cruza con tus ventas y te dice qué escalar, qué cambiar y qué apagar.
 
+## Clases en video
+
+El panel tiene una pestaña **Clases** con un solo reproductor y las clases en orden. Cada clase lista sus capítulos (minuto → paso) y el capítulo abre el video en ese minuto. En Implementación, cada paso muestra solo un enlace «En video: Clase N, desde el minuto…» que lleva a esa pestaña. Las clases y sus capítulos se editan en `panel/clases.mjs`.
+
+| Clase | Pasos que cubre |
+|---|---|
+| [1 · Qué es el Motor de Clientes](https://www.loom.com/share/55a7707ea0024024bb56c9e2e4025692) | 1 |
+| [2 · Cómo controlar Meta Ads con IA](https://www.loom.com/share/04fd7d41af4042f0a658ddbfb746d0ef) | 1 |
+| [3 · Embudo, conexión con Meta y tu negocio](https://www.loom.com/share/545738fa108645dfaec96b54ba110ca9) | 2 (12:20) · 3 (23:40) · 4 (40:20) |
+| [4 · Tu oferta, la teoría y conectar Meta con tus ventas](https://www.loom.com/share/702c3296ad7741ecac83e83554bfc1e1) | 4 · 5 (4:30) · 6 (14:50) |
+| [5 · Cómo crear 3 a 5 anuncios ganadores](https://www.loom.com/share/a5e1c06c89334e61904300bd928e7172) | 7 |
+| 6 · Tu campaña, en pausa | 8 · por grabar |
+| [7 · Conecta tu formulario de Meta y recibe tus leads](https://www.loom.com/share/b38201455f6643c6936ccec220163d77) | 9 |
+| 8 · Revisión semanal y cierre | 10 · por grabar |
+
 ## Requisitos
 - Claude Code instalado y el conector de Meta conectado a tu cuenta publicitaria.
 - Una página de Facebook, una cuenta publicitaria con medio de pago y un píxel (conjunto de datos) creado.

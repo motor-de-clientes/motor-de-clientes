@@ -7,9 +7,10 @@ ACCIONES['elegir-embudo'] = accionElegirEmbudo
 ACCIONES['guiones'] = accionGuiones
 import { barraKpis, vistaHoy, vistaMarketing, vistaEmbudo, vistaLlamadas, hayEditorAbierto } from './vistas.mjs'
 import { vistaConfig } from './config.mjs'
+import { vistaClases, claseDelPaso, elegirClase } from './clases.mjs'
 import { bloqueEmbudos, bloqueTabla, bloqueRecomendacion, accionElegirEmbudo, accionGuiones, franjaEmbudo, botonesAgente } from './bloques.mjs'
 
-const PESTANAS = [['hoy', 'Hoy'], ['marketing', 'Marketing'], ['embudo', 'Embudo'], ['llamadas', 'Llamadas'], ['config', 'Configuración'], ['impl', 'Implementación']]
+const PESTANAS = [['hoy', 'Hoy'], ['marketing', 'Marketing'], ['embudo', 'Embudo'], ['llamadas', 'Llamadas'], ['config', 'Configuración'], ['clases', 'Clases'], ['impl', 'Implementación']]
 const CON_DATOS = ['hoy', 'marketing', 'embudo', 'llamadas']
 const CON_KPI = ['hoy', 'marketing', 'embudo']
 const CARGA_PANEL = [...CON_DATOS, 'config'] // Configuración también lee el panel (puntaje de salud)
@@ -99,7 +100,7 @@ function pintarVista() {
     vista.replaceChildren(VISTAS[S.pestana](S.panel))
   } else {
     kp.hidden = true; kp.replaceChildren()
-    vista.replaceChildren(S.pestana === 'config' ? vistaConfig(S.panel) : implementacion())
+    vista.replaceChildren(S.pestana === 'config' ? vistaConfig(S.panel) : S.pestana === 'clases' ? vistaClases() : implementacion())
   }
 }
 
@@ -181,7 +182,8 @@ function pintarPaso() {
     h('div', { class: 'cabecera-paso' },
       h('div', { class: 'rotulo' }, `Paso ${S.idx + 1}`, hecho ? pill('Listo', 'ok') : null),
       h('h1', null, paso.titulo),
-      h('p', { class: 'resumen' }, paso.resumen)),
+      h('p', { class: 'resumen' }, paso.resumen),
+      enlaceClase(paso.id)),
     h('div', { class: 'bloques' }, bloques),
     h('div', { class: 'pie' },
       h('button', { type: 'button', class: 'btn primario', disabled: ESTATICO, title: ESTATICO ? MSG_DEMO : null, onclick: marcarListo }, ultimo ? 'Marcar paso como listo' : 'Marcar paso como listo y seguir'),
@@ -207,6 +209,16 @@ function dibujarBloque(b, paso, base, indice) {
     case 'accion': return ACCIONES[b.accion] ? ACCIONES[b.accion]() : h('p', { class: 'nota' }, `(Esta pantalla no está disponible: ${b.accion})`)
     default: return h('p', { class: 'nota' }, '')
   }
+}
+
+// Enlace chico a la clase que explica este paso (las clases viven en su pestaña).
+function enlaceClase(id) {
+  const x = claseDelPaso(id)
+  if (!x) return null
+  const { clase: c, t } = x
+  const txt = `En video: Clase ${c.n}${t ? `, desde el minuto ${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}` : ''}`
+  if (!c.loom) return h('p', { class: 'nota' }, `Clase ${c.n} en video: muy pronto.`)
+  return h('p', { class: 'enlace-paso-clase' }, h('button', { type: 'button', class: 'btn enlace', onclick: () => { elegirClase(c.loom, t); irPestana('clases') } }, `${txt} →`))
 }
 
 function bloqueCopiable(b, etiqueta, extra, agente) {
