@@ -5,12 +5,13 @@ import { h, pill } from './util.mjs'
 
 // loom = id del video; sin loom = clase por grabar. capitulos: [segundo, id del paso].
 export const CLASES = [
+  { n: 0, titulo: 'Dónde está todo: el repositorio y las clases', loom: 'd07635f50e824dc7a4cb06ecd896609f', capitulos: [] },
   { n: 1, titulo: 'Qué es el Motor de Clientes', loom: '55a7707ea0024024bb56c9e2e4025692', capitulos: [[0, 'inicio']] },
   { n: 2, titulo: 'Cómo controlar Meta Ads con IA', loom: '04fd7d41af4042f0a658ddbfb746d0ef', capitulos: [[0, 'inicio']] },
   { n: 3, titulo: 'Implementación: embudo, conexión con Meta y tu negocio', loom: '545738fa108645dfaec96b54ba110ca9', capitulos: [[740, 'embudo'], [1420, 'conectar'], [2420, 'negocio']] },
   { n: 4, titulo: 'Tu oferta, la teoría y conectar Meta con tus ventas', loom: '702c3296ad7741ecac83e83554bfc1e1', capitulos: [[0, 'negocio'], [270, 'teoria'], [890, 'medicion']] },
   { n: 5, titulo: 'Cómo crear 3 a 5 anuncios ganadores', loom: 'a5e1c06c89334e61904300bd928e7172', capitulos: [[0, 'anuncios']] },
-  { n: 6, titulo: 'Tu campaña, en pausa', loom: null, capitulos: [[0, 'campana']] },
+  { n: 6, titulo: 'Tu campaña, en pausa', loom: 'eb5599d1fcbe4413bf5a1913d0546687', capitulos: [[0, 'campana']] },
   { n: 7, titulo: 'Conecta tu formulario de Meta y recibe tus leads', loom: 'b38201455f6643c6936ccec220163d77', capitulos: [[0, 'leads']] },
   { n: 8, titulo: 'Revisión semanal y cierre', loom: null, capitulos: [[0, 'semana']] },
 ]
