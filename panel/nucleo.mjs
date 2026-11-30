@@ -9,7 +9,7 @@ import { ErrorHttp, mal, sinLlaves, errorDeRed, leerLeadsDe, leerLlamadas, ahora
 
 const RAIZ = crm.RAIZ
 // Módulos que el navegador pide al panel (el servidor los sirve y la demo estática los copia).
-export const MODULOS_CLIENTE = ['pasos', 'util', 'estado', 'widgets', 'bloques', 'vistas', 'config', 'app']
+export const MODULOS_CLIENTE = ['pasos', 'util', 'estado', 'widgets', 'bloques', 'vistas', 'config', 'clases', 'app']
 const ARCH_PROGRESO = resolve(RAIZ, 'datos/progreso.json')
 
 // ---------- Progreso (datos/progreso.json) ----------

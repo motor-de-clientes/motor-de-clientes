@@ -15,16 +15,18 @@ adaptado para que lo corras tú solo.
 
 ## Clases en video
 
-Cada paso del panel (pestaña Implementación) muestra arriba su clase de Loom; si una clase cubre varios pasos, el video parte en el minuto de ese paso.
+El panel tiene una pestaña **Clases** con un solo reproductor y las clases en orden. Cada clase lista sus capítulos (minuto → paso) y el capítulo abre el video en ese minuto. En Implementación, cada paso muestra solo un enlace «En video: Clase N, desde el minuto…» que lleva a esa pestaña. Las clases y sus capítulos se editan en `panel/clases.mjs`.
 
-| Clase | Duración | Paso del panel |
-|---|---|---|
-| [1 · Qué es el Motor de Clientes](https://www.loom.com/share/55a7707ea0024024bb56c9e2e4025692) | 6 min | 1 · Cómo funciona |
-| [2 · Cómo controlar Meta Ads con IA](https://www.loom.com/share/04fd7d41af4042f0a658ddbfb746d0ef) | 8 min | 1 · Cómo funciona |
-| [3 · Implementación Meta y Claude](https://www.loom.com/share/545738fa108645dfaec96b54ba110ca9) | 43 min | 2 · Embudo (min 12:20) · 3 · Conecta tu Claude con Meta (min 23:40) · 4 · Tu negocio (min 40:20) |
-| [4 · Formularios y optimizar Meta](https://www.loom.com/share/702c3296ad7741ecac83e83554bfc1e1) | 38 min | 4 · Tu negocio · 5 · Teoría (min 4:30) · 6 · Conecta Meta con tus ventas (min 14:50) |
-| [5 · 3 a 5 anuncios ganadores](https://www.loom.com/share/a5e1c06c89334e61904300bd928e7172) | 12 min | 7 · Tus anuncios |
-| [7 · Conectar el formulario de Meta y recibir leads](https://www.loom.com/share/b38201455f6643c6936ccec220163d77) | 14 min | 9 · Tus leads |
+| Clase | Pasos que cubre |
+|---|---|
+| [1 · Qué es el Motor de Clientes](https://www.loom.com/share/55a7707ea0024024bb56c9e2e4025692) | 1 |
+| [2 · Cómo controlar Meta Ads con IA](https://www.loom.com/share/04fd7d41af4042f0a658ddbfb746d0ef) | 1 |
+| [3 · Embudo, conexión con Meta y tu negocio](https://www.loom.com/share/545738fa108645dfaec96b54ba110ca9) | 2 (12:20) · 3 (23:40) · 4 (40:20) |
+| [4 · Tu oferta, la teoría y conectar Meta con tus ventas](https://www.loom.com/share/702c3296ad7741ecac83e83554bfc1e1) | 4 · 5 (4:30) · 6 (14:50) |
+| [5 · Cómo crear 3 a 5 anuncios ganadores](https://www.loom.com/share/a5e1c06c89334e61904300bd928e7172) | 7 |
+| 6 · Tu campaña, en pausa | 8 · por grabar |
+| [7 · Conecta tu formulario de Meta y recibe tus leads](https://www.loom.com/share/b38201455f6643c6936ccec220163d77) | 9 |
+| 8 · Revisión semanal y cierre | 10 · por grabar |
 
 ## Requisitos
 - Claude Code instalado y el conector de Meta conectado a tu cuenta publicitaria.
