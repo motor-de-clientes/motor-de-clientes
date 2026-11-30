@@ -19,12 +19,13 @@ El panel tiene una pestaña **Clases** con un solo reproductor y las clases en o
 
 | Clase | Pasos que cubre |
 |---|---|
+| [0 · Dónde está todo: el repositorio y las clases](https://www.loom.com/share/d07635f50e824dc7a4cb06ecd896609f) | antes de empezar |
 | [1 · Qué es el Motor de Clientes](https://www.loom.com/share/55a7707ea0024024bb56c9e2e4025692) | 1 |
 | [2 · Cómo controlar Meta Ads con IA](https://www.loom.com/share/04fd7d41af4042f0a658ddbfb746d0ef) | 1 |
 | [3 · Embudo, conexión con Meta y tu negocio](https://www.loom.com/share/545738fa108645dfaec96b54ba110ca9) | 2 (12:20) · 3 (23:40) · 4 (40:20) |
 | [4 · Tu oferta, la teoría y conectar Meta con tus ventas](https://www.loom.com/share/702c3296ad7741ecac83e83554bfc1e1) | 4 · 5 (4:30) · 6 (14:50) |
 | [5 · Cómo crear 3 a 5 anuncios ganadores](https://www.loom.com/share/a5e1c06c89334e61904300bd928e7172) | 7 |
-| 6 · Tu campaña, en pausa | 8 · por grabar |
+| [6 · Tu campaña, en pausa](https://www.loom.com/share/eb5599d1fcbe4413bf5a1913d0546687) | 8 |
 | [7 · Conecta tu formulario de Meta y recibe tus leads](https://www.loom.com/share/b38201455f6643c6936ccec220163d77) | 9 |
 | 8 · Revisión semanal y cierre | 10 · por grabar |
 
